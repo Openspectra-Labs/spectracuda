@@ -16,9 +16,11 @@ first, then in code. Status of the code today:
 | Code rate | fixed 1/2 (K=7 convolutional) — no puncturing |
 | Duplexing | **TDD**: 8 ms air -> ground, 2 ms ground -> air, 10 ms period. FDD later. |
 | Frame format | protected header, DMRS (v1); C2 / MAVLink region (v2) |
+| Frequency hopping | v3 (MCU "hop control"; not in v1/v2) |
 | Outer coding | Reed-Solomon RS(255,223) + CRC, in the FPGA |
 | MAC | lower MAC on a RISC-V MCU inside the FPGA; upper MAC + video on the host |
-| Hardware | Spectra M.2 SDR: AD9361 + XC7A50T, host over USB 2.0 / PCIe |
+| Hardware | Spectra M.2 SDR (rev 4.1): **XC7A50T-2CSG325I** (speed grade **-2**), AD9364 RFIC (SISO), 8 MB HyperRAM, 40 MHz TCXO, host over **PCIe Gen2 x2 and USB 2.0 HS** (both) |
+| Radio | AD9364 on the board; the AD9361 HDL interface is common to both and v1 is SISO, so the modem HDL treats it as "AD9361" |
 
 ## 2. Waveform
 
@@ -82,22 +84,57 @@ into the Viterbi. The overlapped soft Viterbi (0.96 bit/clock at 125 MHz,
 
 ## 5. Hardware partition
 
+![Programmable Modem SoC architecture](img/modem-soc-architecture.png)
+
+*XC7A50T modem SoC: TX and RX chains (bit domain @ 125 MHz, frequency + time
+domains @ 100 MHz, async FIFO / CDC between them), RISC-V lower MAC / control
+CPU on a Wishbone / CSR bus, TX / RX packet buffers, host & I/O (PCIe DMA,
+USB 2.0, JTAG, CSR, debug), AD9361-family radio interface.*
+
+### Base platform: the existing LiteX SoC
+
+The modem is built **into** the board's existing gateware, not from scratch:
+`~/work/spectra_sdr/spectra-sdr` (LiteX, rev 4.1, `spectra_target.py`). It
+already provides, timing-closed on the -2 part (WNS +0.275 ns), for
+**5,770 LUT, 28 BRAM, 0 DSP**:
+
+| Function | Implementation |
+|---|---|
+| PCIe Gen2 x2 | hard `PCIE_2_1` + LitePCIe DMA; PCIe -> Wishbone bridge (BAR0 reaches the CSR bus) |
+| USB 2.0 HS | USB3320 ULPI; `usb_iq_device.v` (EP1/EP2 IQ, EP3 register commands); USB -> Wishbone bridge |
+| Stream routing | IQ stream mux: PCIe when the link is up, USB otherwise |
+| Radio | AD9364 LVDS PHY (RX + TX, 6-bit DDR), SPI master, reset CSR |
+| Control | Wishbone / CSR bus, 125 MHz `sys` clock (40 MHz TCXO -> PLL), JTAGBone, ICAP, XADC, DNA |
+| Memory | HyperRAM controller (8 MB), QSPI flash (boot) |
+
+The platform is CPU-less today (`cpu_type = None`); LiteX adds a VexRiscv on
+the same Wishbone bus with one option. JTAGBone costs ~3,400 LUT and can be
+dropped from release builds.
+
+### Where the modem goes
+
 ```
-            +------------------------ XC7A50T ---------------------------+
- AD9361 <-> | AD9361 IF | TX chain (TD/FD/BIT + RS/CRC)  | host IF (USB/PCIe) | <-> host
-   (LVDS)   |           | RX chain (TD/FD/BIT + RS/CRC)  |   + DMA / FIFOs    |   (upper MAC,
-            |  TDD timer (hardware, us-exact)           |                    |    video)
-            |  RISC-V MCU: lower MAC, AD9361 SPI, AGC config, scheduling     |
-            +-----------------------------------------------------------+
+today:      AD9364 PHY  <->  IQ stream mux  <->  PCIe DMA / USB IQ endpoints
+with modem: AD9364 PHY  <->  RX / TX modem  <->  RX / TX packet buffers  <->  PCIe DMA / USB
+                                   ^                      ^
+                                   +--- Wishbone / CSR ---+--- RISC-V lower MAC (VexRiscv)
 ```
 
-- **Data path never through the CPU.** Payload bytes move host <-> TX/RX
-  chains by hardware FIFOs / DMA. The MCU handles headers, descriptors,
-  sequence numbers and control.
+- **Data path never through the CPU.** Payload bytes move between the packet
+  buffers and the PCIe / USB DMA in hardware. The MCU handles headers,
+  descriptors, sequence numbers, scheduling and control over Wishbone.
+- **TX / RX packet buffers (SRAM / FIFO)** sit between the modem's bit
+  domains and the DMA, holding whole frames. BRAM for the frames in flight;
+  **HyperRAM (8 MB)** for deep queues and AM retransmission buffers, so they
+  do not cost BRAM.
+- **Clocks:** the bit domain runs on the platform's 125 MHz `sys` clock
+  (same as today's BIT clock); TD / FD at 100 MHz (or locked to the AD9364
+  sample clock); samples cross from the AD9364 clock domain through CDC
+  FIFOs, as the modem already does between its own domains.
 - **TDD switching is hardware-timed** (FPGA timer, microsecond-exact); the
   MCU programs the schedule each period.
-- **AGC:** the AD9361's own fast AGC does the gain control; the MCU
-  configures it and reads gain/RSSI for link quality.
+- **AGC:** the radio's own fast AGC does the gain control; the MCU
+  configures it over SPI and reads gain / RSSI for link quality.
 
 ### RISC-V MCU and lower MAC
 
@@ -118,15 +155,26 @@ AD9361 SPI control, C2 priority):
 
 | Block | LUT | BRAM | DSP | Basis |
 |---|---:|---:|---:|---|
+| **LiteX platform** (PCIe x2, USB 2.0, AD9364 PHY, HyperRAM, bridges, JTAGBone) | **5,770** (~2,400 without JTAGBone) | **28** | 0 | measured, rev 4.1 |
 | RX (today, soft decision) | 15,757 | 49 -> ~25 | 57 | measured; coded FIFO 27 -> 3 BRAM |
 | TX (today, old format) | 5,503 | 8 | 9 | measured |
 | Protected header + DMRS (TX + RX), lean | <= 1,500 | <= 2 | 0 | header decoded on the shared soft Viterbi |
 | RS(255,223) encode + decode, CRC, byte interleaver | <= 4,000 | <= 4 | 0 | estimate |
 | C2 region (v2) | <= 1,000 | <= 2 | 0 | estimate |
-| RISC-V MCU + peripherals | <= 3,000 | <= 16 | 0-4 | VexRiscv / NEORV32 class |
-| AD9361 interface + TDD timer | <= 1,000 | <= 1 | 0 | estimate |
-| Host interface + DMA | 2,000-6,000 | <= 4 | 0 | USB 2.0 smaller than PCIe |
-| **Total** | **~34,000 (soft ceiling)** | **~62** | **~70** | must be reduced as blocks land |
+| RISC-V MCU (VexRiscv, LiteX) | <= 3,000 | <= 16 | 0-4 | VexRiscv class |
+| TX / RX packet buffers | <= 500 | <= 8 | 0 | whole frames in flight; deep queues in HyperRAM |
+| TDD timer + modem <-> platform glue | <= 1,000 | <= 1 | 0 | estimate (AD9364 PHY is in the platform) |
+| **Total** | **~38,000 (over 32,600: must come down)** | **~94 (over 75)** | **~70** | see below |
+
+The total is over the part with everything at today's sizes. Planned
+reductions: coded FIFO 27 -> 3 BRAM (already in the RX line), JTAGBone out of
+release builds (-3,400 LUT), soft block <= 500 LUT, the protected header
+decoded on the shared Viterbi, AM buffers in HyperRAM.
+The platform's 28 BRAM include IQ streaming FIFOs that the modem's packet
+buffers may replace; to be measured at integration (step 5).
+
+All builds target **xc7a50tcsg325-2** (the board's part). Earlier modem
+builds used -1; the -2 grade is faster, so timing numbers improve.
 
 Every new block gets its budget line here **before** RTL is written, and is
 compared against the OpenOFDM equivalent
@@ -142,8 +190,9 @@ compared against the OpenOFDM equivalent
 | 2 | DMRS, TX + RX (port from `wip/v3-dmrs-soft`) | v3 RX matrix + TX vs Python + loopback pass with DMRS 16/32/64 |
 | 3 | RS(255,223) + CRC + byte interleaver into TX and RX | bytes in == bytes out through the full FPGA chain, incl. corrected errors |
 | 4 | RISC-V MCU + lower MAC: TDD timer + scheduler, frame sizing, AD9361 control, UM/AM | TDD loop runs on the board; MAC matches Python behaviour |
-| 5 | AD9361 + host interface; over-the-air test | packets over the air between two units |
+| 5 | Integrate the modem into the LiteX platform (AD9364 PHY, packet buffers, PCIe / USB DMA); over-the-air test | packets over the air between two boards |
 | 6 (v2) | C2 / MAVLink region | MAVLink survives when video does not |
+| 7 (v3) | Frequency hopping (MCU hop control, radio fast-lock) | link hops without losing frames |
 
 ## 8. How each step is done
 
@@ -160,8 +209,7 @@ compared against the OpenOFDM equivalent
 
 | Decision | Options | Needed by |
 |---|---|---|
-| Host interface | USB 2.0 (~280 Mbit/s, small) or PCIe (larger) | step 5 |
-| RISC-V core | VexRiscv or NEORV32 (both RV32IMC ~100 MHz) | step 4 |
+| RISC-V core | VexRiscv (LiteX-native, recommended) or NEORV32 | step 4 |
 | TDD guard time | AD9361 TX <-> RX switch + PA settling (tens of us) | step 4 |
 | One FPGA build for all of 10/20/40 Msps | runtime-switchable vs per-rate builds | step 5 |
 | FDD | later (v2+) | - |
