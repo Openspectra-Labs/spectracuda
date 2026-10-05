@@ -22,7 +22,8 @@
 // Viterbi takes "> 0 means bit 0", so the output is -q (hard decision =
 // sign bit). BPSK (the header) is hard: +/-7 from the sign.
 //
-// Latency: 5 clocks, fixed, for every item (header and data alike, so the
+// Latency: 6 clocks, fixed, for every item (S0 registers the inputs: the
+// header-queue memory -> input mux -> index path missed 100 MHz by 0.725 ns) (header and data alike, so the
 // stream stays in order).
 // ============================================================
 `timescale 1ns / 1ps
@@ -48,6 +49,13 @@ module demapper_soft #(
     // ---- the table: 2048 x 36, address {mod[1:0], idx[8:0]} ----
     (* rom_style = "block" *) reg [35:0] rom [0:2047];
     initial $readmemh(`SOFT_TABLE_MEM, rom);
+
+    // ===== S0: input register =====
+    reg signed [W-1:0] s0_yr, s0_yi;
+    reg        [2:0]   s0_k;
+    reg        [1:0]   s0_md;
+    reg                s0_v;
+    reg  [META_W-1:0]  s0_m;
 
     // ===== S1: table index per axis: idx = sat9(floor(y / 2^(12-s) + 1/2)) =====
     // y is Q12, so y * 2^s = y / 2^(12-s): a per-modulation right shift.
@@ -107,17 +115,21 @@ module demapper_soft #(
     /* verilator lint_off WIDTHTRUNC */
     always @(posedge clk) begin
         if (rst) begin
-            s1_v <= 0; s2_v <= 0; s3_v <= 0; s4_v <= 0; out_valid <= 0; llr <= 0; n_bits <= 0;
+            s0_v <= 0; s1_v <= 0; s2_v <= 0; s3_v <= 0; s4_v <= 0; out_valid <= 0; llr <= 0; n_bits <= 0;
         end else begin
             // S1
-            s1_ar   <= {mod_scheme, tidx(y_re, mod_scheme)};
-            s1_ai   <= {mod_scheme, tidx(y_im, mod_scheme)};
-            s1_half <= (mod_scheme == `DM_QAM64) ? 4'd3 : (mod_scheme == `DM_QAM16) ? 4'd2 : 4'd1;
-            s1_k    <= kcnt;
-            s1_bpsk <= (mod_scheme == `DM_BPSK);
-            s1_bbit <= ~y_re[W-1];              // same decision as demapper.v
-            s1_v    <= in_valid;
-            s1_m    <= in_meta;
+            // S0
+            s0_yr <= y_re; s0_yi <= y_im; s0_k <= kcnt; s0_md <= mod_scheme;
+            s0_v  <= in_valid; s0_m <= in_meta;
+            // S1
+            s1_ar   <= {s0_md, tidx(s0_yr, s0_md)};
+            s1_ai   <= {s0_md, tidx(s0_yi, s0_md)};
+            s1_half <= (s0_md == `DM_QAM64) ? 4'd3 : (s0_md == `DM_QAM16) ? 4'd2 : 4'd1;
+            s1_k    <= s0_k;
+            s1_bpsk <= (s0_md == `DM_BPSK);
+            s1_bbit <= ~s0_yr[W-1];             // same decision as demapper.v
+            s1_v    <= s0_v;
+            s1_m    <= s0_m;
             // S2 (table read above)
             s2_half <= s1_half; s2_k <= s1_k; s2_bpsk <= s1_bpsk; s2_bbit <= s1_bbit;
             s2_v <= s1_v; s2_m <= s1_m;

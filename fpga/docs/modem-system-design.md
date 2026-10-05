@@ -166,7 +166,7 @@ AD9361 SPI control, C2 priority):
 | Block | LUT | BRAM | DSP | Basis |
 |---|---:|---:|---:|---|
 | **LiteX platform** (PCIe x2, USB 2.0, AD9364 PHY, HyperRAM, bridges, JTAGBone) | **5,770** (~2,400 without JTAGBone) | **28** | 0 | measured, rev 4.1 |
-| RX (today, soft decision) | 15,757 | 49 -> ~25 | 57 | measured; coded FIFO 27 -> 3 BRAM |
+| RX (today, soft decision) | 15,533 | 25 | 57 | measured 2026-10-05, timing met at -1 (100 MHz +0.096, 125 MHz +0.187) |
 | TX (today, old format) | 5,503 | 8 | 9 | measured |
 | Protected header + DMRS (TX + RX), lean | <= 1,500 | <= 2 | 0 | header decoded on the shared soft Viterbi |
 | RS(255,223) encode + decode, CRC, byte interleaver | <= 4,000 | <= 4 | 0 | estimate |

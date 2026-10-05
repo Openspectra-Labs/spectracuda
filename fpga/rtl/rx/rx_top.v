@@ -286,7 +286,10 @@ module rx_top #(
     // Bit domain (clk_bd): FD->BIT stream in, C1 out, bytes out.
     // Its byte / header / status outputs are in the clk_bd domain.
     // =================================================================
-    rx_bit_domain #(.LLR_W(LLR_W), .MAX_PAYLOAD_SYM(MAX_PAYLOAD_SYM)) u_bd (
+    // CB_DEPTH 4096 (3 BRAM at 27 bits) instead of a whole frame (27,648 ->
+    // 27 BRAM): worst measured occupancy in the full chain is 3,244 entries,
+    // at 1 clock/sample -- 2.5x faster input than the real 40 Msps maximum.
+    rx_bit_domain #(.LLR_W(LLR_W), .MAX_PAYLOAD_SYM(MAX_PAYLOAD_SYM), .CB_DEPTH(4096)) u_bd (
         .clk(clk_bd), .rst(rst_bd),
         .in_valid(bd_in_valid), .in_ready(bd_in_ready), .in_llr(bd_in_llr),
         .in_n(bd_in_n), .in_sc(bd_in_sc), .in_sym_idx(bd_in_sym_idx),

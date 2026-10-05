@@ -296,7 +296,7 @@ def main() -> None:
     print(f"fd     : err=0b{fd_err:06b}  B1 high-water {fd_b1}/1280  "
           f"B2 high-water {fd_b2}/512")
     # bd_err bits: {seq_err, unit_collision}
-    print(f"bd     : err=0b{bd_err:02b}  coded-bit FIFO high-water {bd_cb}/27648")
+    print(f"bd     : err=0b{bd_err:02b}  coded-bit FIFO high-water {bd_cb}/4096")
     # Under noise the RTL (fixed point) and Python (float64) can legitimately
     # make DIFFERENT marginal decisions, so report both the divergence and
     # whether each actually recovered the payload.
