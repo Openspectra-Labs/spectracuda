@@ -14,7 +14,7 @@ first, then in code. Status of the code today:
 | Bandwidth / sample rate | 10, 20 and 40 Msps (10 / 20 / 40 MHz). **One FPGA build for all three**; the rate is set once at init by the MCU (AD9364 configuration + modem CSRs) and a change takes effect at the next power cycle — never mid-operation. |
 | Modulation | QPSK, 16-QAM, 64-QAM (adaptive, chosen per frame by the MAC) |
 | Code rate | fixed 1/2 (K=7 convolutional) — no puncturing |
-| Duplexing | **TDD**: 8 ms air -> ground, 2 ms ground -> air, 10 ms period. FDD later. |
+| Duplexing | **TDD**: 8 ms air -> ground, 2 ms ground -> air, 10 ms period; **200 us guard** at each switch (RF TX/RX switch + AGC settling), taken from the slot -> 7.8 ms / 1.8 ms usable. FDD later. |
 | Frame format | protected header, DMRS (v1); C2 / MAVLink region (v2) |
 | Frequency hopping | v3 (MCU "hop control"; not in v1/v2) |
 | Outer coding | Reed-Solomon RS(255,223) + CRC, in the FPGA |
@@ -62,20 +62,22 @@ Raw PHY rate (rate 1/2, before any overhead), Mbit/s:
 | 40 Msps | 30.0 | 60.0 | 90.0 |
 
 Net user data after RS(255,223), preamble + training + 2-symbol header, DMRS
-every 16 symbols and the 8/2 ms TDD split (switching guard not included,
-a few % more), Mbit/s:
+every 16 symbols and the TDD split with the 200 us guards (7.8 ms down /
+1.8 ms up usable per 10 ms), Mbit/s:
 
-| | Downlink QPSK / 16 / 64 | Uplink QPSK / 16 / 64 |
-|---|---|---|
-| 10 Msps | 4.8 / 9.6 / 14.3 | 1.2 / 2.3 / 3.5 |
-| 20 Msps | 9.6 / 19.2 / 28.8 | 2.4 / 4.7 / 7.1 |
-| 40 Msps | 19.2 / 38.5 / 57.7 | 4.8 / 9.6 / 14.3 |
+| | Downlink QPSK / 16 / 64 | Uplink QPSK / 16 / 64 | Max uplink frame (data + DMRS symbols) |
+|---|---|---|---:|
+| 10 Msps | 4.6 / 9.3 / 13.9 | 1.0 / 2.1 / 3.1 | 58 |
+| 20 Msps | 9.4 / 18.7 / 28.1 | 2.2 / 4.3 / 6.5 | 121 |
+| 40 Msps | 18.8 / 37.6 / 56.3 | 4.3 / 8.7 / 13.0 | 128 |
+
+The guards cost ~4% of airtime (2 x 200 us per 10 ms).
 
 Even the most robust mode (10 Msps QPSK) carries 720p video.
 
 **Frames must fit their TDD slot.** A maximum frame is 37,984 samples =
-3.80 / 1.90 / 0.95 ms at 10 / 20 / 40 Msps. The 2 ms uplink therefore takes
-only shorter frames at 10 Msps (up to ~65 symbols). Frame sizing per slot is
+3.80 / 1.90 / 0.95 ms at 10 / 20 / 40 Msps. The 1.8 ms usable uplink therefore takes
+only shorter frames at 10 Msps (up to 58 symbols). Frame sizing per slot is
 the lower MAC's job.
 
 **Per-rate configuration (set by the MCU at init):** the modem's TD / FD run
@@ -222,5 +224,4 @@ compared against the OpenOFDM equivalent
 | Decision | Options | Needed by |
 |---|---|---|
 | RISC-V core | VexRiscv (LiteX-native, recommended) or NEORV32 | step 4 |
-| TDD guard time | AD9361 TX <-> RX switch + PA settling (tens of us) | step 4 |
 | FDD | later (v2+) | - |
