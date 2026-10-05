@@ -9,27 +9,19 @@ import uuid
 import numpy as np
 
 HERE = Path(__file__).resolve().parents[2]  # fpga/
-REF = HERE / "refs" / "spectracuda_ref_ad0a396"
-head = subprocess.check_output(["git", "-C", str(REF), "rev-parse", "HEAD"], text=True).strip()
-if not head.startswith("ad0a396"):
-    raise SystemExit("Expected existing ad0a396 reference worktree; no automatic checkout")
-sys.path.insert(0, str(REF))
-from spectracuda.pipeline import Ofdm
-from spectracuda.framing.header import HeaderCodec
+sys.path.insert(0, str(HERE / "sim"))
+import golden_ref_v3 as g  # v3 profile at step 1 (protected header, IL2 none, no DMRS)
+head = g.use()
 
 reference = HERE / "rtl" / "generated" / "tx"
 reference.mkdir(exist_ok=True)
 def mem(name, values):
     (reference/name).write_text("".join(f"{int(x):x}\n" for x in values))
-codec=HeaderCodec(scramble_seed=42)
-positions=np.unique(np.linspace(0,215,112).round().astype(int))
-select=np.zeros(216,dtype=np.uint8);select[positions]=1
-mem("header_mask.mem",codec._scramble_mask)
-mem("header_select.mem",select)
-mem("header_filler.mem",np.random.default_rng(2024).integers(0,2,size=104))
+# header3_* ROMs come from fpga/gen/emit_header3.py (same pinned reference)
 fill=[]
 for bps in (2,4,6):
-    fill.extend(np.random.default_rng(7777).integers(0,2,size=216*bps))
+    o=g.ofdm({2:"qpsk",4:"qam16",6:"qam64"}[bps])
+    fill.extend(int(x) for x in o._payload_filler_bits[:216*bps])
     fill.extend([0]*(1296-216*bps))
 mem("payload_filler.mem",fill)
 build=HERE/"build"/uuid.uuid4().hex[:12]
@@ -42,22 +34,24 @@ if p.returncode: raise SystemExit(f"Build failed: {build/'compile.log'}")
 results=[]
 for length in (8,16,64,512,2000,16384):
     for mod,code,bps in (("qpsk",1,2),("qam16",2,4),("qam64",3,6)):
-        ofdm=Ofdm(fft_size=256,cp_len=32,n_data=216,n_pilot=8,modem=mod,
-                  fec1="conv_v27",interleaver="block",interleaver_kwargs={"unit_bits":8})
+        ofdm=g.ofdm(mod)
+        codec=ofdm.header_codec
+        pos=np.asarray(ofdm._header_positions_flat).astype(int).ravel()
+        fpos=np.asarray(ofdm._header_filler_positions).astype(int).ravel()
         raw=np.random.default_rng(length+code).integers(0,2,size=(1,length),dtype=np.uint8)
         payload=np.packbits(raw[0])
         encoded=np.asarray(ofdm.packetizer.encode(raw))[0]
         padding=(-len(encoded))%(216*bps)
         padded=np.concatenate([encoded,ofdm._payload_filler_bits[:padding]])
-        user=bytes.fromhex("0123456789abcdef");fq=code%4
-        content=codec.encode_bits(length,mod,"none",user,"none","conv_v27")
-        hdr=np.empty(216,dtype=np.uint8);hdr[positions]=content
-        hdr[select==0]=ofdm._header_filler_bits
+        user=bytes.fromhex("0123456789ab");fq=code%4
+        content=codec.encode_bits(length,mod,"none",user,"none","conv_v27",0,0)
+        hdr=np.empty(432,dtype=np.uint8);hdr[pos]=content
+        hdr[fpos]=ofdm._header_filler_bits
         records=[[fq,0,0,0,0,0,1,0]]
-        for sc,bit in enumerate(hdr): records.append([fq,1,1,sc,1,int(bit),0,0])
+        for k,bit in enumerate(hdr): records.append([fq,1,1+k//216,k%216,1,int(bit),0,0])
         for k in range(len(padded)//bps):
             bits=sum(int(x)<<j for j,x in enumerate(padded[k*bps:(k+1)*bps]))
-            records.append([fq,3,2+k//216,k%216,bps,bits,0,int(k==len(padded)//bps-1)])
+            records.append([fq,3,3+k//216,k%216,bps,bits,0,int(k==len(padded)//bps-1)])
         fixture=build/f"{length}_{mod}.txt"
         fixture.write_text(f"{length} {code} {user.hex()} {fq} {len(payload)}\n"+
                            "".join(f"{int(x)}\n" for x in payload)+

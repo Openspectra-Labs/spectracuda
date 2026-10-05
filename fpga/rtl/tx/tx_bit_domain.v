@@ -1,6 +1,17 @@
-// Frozen ad0a396 TX profile: host bytes -> block interleave -> conv_v27.
-// clk_bit is 125 MHz. rst is synchronous. CRC/RS remain host-side.
-// T1 bits[0] is FIRST. TRAIN is one n=0 token; HEADER/DATA have 216 groups.
+// TX bit domain, protected-header (v3) profile at step 1 (fpga/sim/
+// golden_ref_v3.py): host bytes -> block interleave -> conv_v27; IL2 none,
+// no DMRS yet. clk_bit is 125 MHz. rst is synchronous. Payload CRC/RS
+// remain host-side for now. T1 bits[0] is FIRST.
+//
+// Frame on T1:   TRAIN token (sym 0, n=0)
+//                HEADER sym 1..2, 216 one-bit groups each (432 BPSK slots)
+//                DATA   sym 3.., 216 groups of bps bits
+//
+// Header (spectracuda HeaderCodec v3, tables from fpga/gen/emit_header3.py):
+// 14 info bytes + crc16 (big-endian) -> conv_v27 with 6-bit zero tail =
+// 268 wire bits -> XOR mask -> the 268 select slots of 432, filler in the
+// other 164. Coded on the capture side (14 crc clocks + 134 conv clocks)
+// while the payload bytes are still arriving, so it costs no TX time.
 //
 // Two packet banks: the capture side (cfg + bytes + interleaver geometry)
 // fills one bank while the emit side encodes the other, so the next frame
@@ -12,17 +23,17 @@
 `timescale 1ns/1ps
 module tx_bit_domain #(
     parameter integer MAX_BYTES = 4095,
-    parameter MASK_FILE = "rtl/generated/tx/header_mask.mem",
-    parameter SELECT_FILE = "rtl/generated/tx/header_select.mem",
-    parameter HEADER_FILL_FILE = "rtl/generated/tx/header_filler.mem",
+    parameter H3_MASK_FILE = "rtl/generated/header3_mask.mem",
+    parameter H3_SEL_FILE  = "rtl/generated/header3_sel.mem",
+    parameter H3_FILL_FILE = "rtl/generated/header3_fill.mem",
     parameter PAYLOAD_FILL_FILE = "rtl/generated/tx/payload_filler.mem"
 )(
     input wire clk_bit, rst,
     input wire cfg_valid,
     output wire cfg_ready,
     input wire [15:0] cfg_payload_bits,
-    input wire [2:0] cfg_mod, // header codes: QPSK=1,16QAM=2,64QAM=3
-    input wire [63:0] cfg_user,
+    input wire [2:0] cfg_mod,      // header codes: QPSK=1,16QAM=2,64QAM=3
+    input wire [47:0] cfg_user,    // six user bytes, byte 0 in [47:40]
     input wire [1:0] cfg_fseq,
     input wire in_valid,
     output wire in_ready,
@@ -41,23 +52,23 @@ module tx_bit_domain #(
 );
     localparam AW=$clog2(MAX_BYTES);
     // capture side
-    localparam C_IDLE=0, C_RECV=1, C_SQRT=2, C_COLS=3, C_COUNT=4;
+    localparam C_IDLE=0, C_RECV=1, C_SQRT=2, C_COLS=3, C_COUNT=4, C_CRC=5, C_CONV=6;
     // emit side
     localparam E_IDLE=0, E_TRAIN=1, E_HEADER=2, E_FIRST=3, E_ENCODE=4, E_FINISH=5;
 
     (* ram_style="block" *) reg [7:0] packet [0:(2<<AW)-1];
-    reg [0:0] mask [0:111], select_bit [0:215], header_fill [0:103];
+    reg [0:0] h3_mask [0:267], h3_sel [0:431], h3_fill [0:163];
     // Three modulation-specific 1296-bit sequences, zero-filled beyond bps*216.
     reg [0:0] payload_fill [0:3887];
     initial begin
-        $readmemh(MASK_FILE, mask); $readmemh(SELECT_FILE, select_bit);
-        $readmemh(HEADER_FILL_FILE, header_fill);
+        $readmemh(H3_MASK_FILE, h3_mask); $readmemh(H3_SEL_FILE, h3_sel);
+        $readmemh(H3_FILL_FILE, h3_fill);
         $readmemh(PAYLOAD_FILL_FILE, payload_fill);
     end
 
     // ---- per-bank frame descriptors (written by capture, read by emit) ----
     reg        dvalid [0:1];
-    reg [111:0] d_header [0:1];
+    reg [267:0] d_hwire [0:1];       // coded, unscrambled header; bit k = k-th wire bit
     reg [2:0]  d_bps [0:1];
     reg [1:0]  d_frame [0:1];
     reg [12:0] d_units [0:1], d_rows [0:1], d_cols [0:1];
@@ -72,6 +83,13 @@ module tx_bit_domain #(
     reg [17:0] c_encoded, sym_acc;
     reg [2:0]  c_bps;
     reg [7:0]  c_body;
+    reg [111:0] c_info;
+    reg [31:0] c_crc;
+    reg [3:0]  c_byte;
+    reg [7:0]  c_step;               // header conv step 0..133
+    reg [127:0] c_cbits;             // info || crc16, consumed MSB-first
+    reg [5:0]  c_cst;
+    reg [267:0] c_wire;
     wire [17:0] enc_request = ({2'b0,cfg_payload_bits}+18'd6)<<1;
     wire [2:0] request_bps = {cfg_mod[1:0],1'b0};
     wire [17:0] capacity = 18'd27648 * {15'd0,request_bps};
@@ -81,16 +99,28 @@ module tx_bit_domain #(
     assign cfg_ready = !rst && cstate==C_IDLE && !dvalid[cbank];
     assign in_ready = !rst && cstate==C_RECV;
 
+    function [31:0] crc_byte(input [31:0] c_in, input [7:0] d);
+        integer i; reg [31:0] c;
+        begin
+            c = c_in ^ {24'd0, d};
+            for (i = 0; i < 8; i = i + 1) c = c[0] ? ((c >> 1) ^ 32'h0000a001) : (c >> 1);
+            crc_byte = c;
+        end
+    endfunction
+    wire        c_in_bit = c_step < 128 ? c_cbits[127] : 1'b0;   // 6-bit zero tail
+    wire [6:0]  c_reg = {c_cst, c_in_bit};
+
     // ---- emit side ----
     reg [2:0]  estate;
     reg        ebank;
-    reg [111:0] header;
+    reg [267:0] hwire;
     reg [2:0]  bps;
     reg [1:0]  frame;
     reg [12:0] units, rows, cols;
     reg [17:0] produced, encoded;
     reg [7:0]  body_syms, sc, sym, byte_q;
-    reg [6:0]  hdr_content, hdr_filler;
+    reg [8:0]  hs, hdr_content;      // header slot 0..431, wire bit
+    reg [7:0]  hdr_filler;
     reg [2:0]  bit_idx, fill_count;
     reg [5:0]  conv_state, group;
     reg [10:0] filler_idx;
@@ -138,7 +168,8 @@ module tx_bit_domain #(
             out_stype<=0; out_fseq<=0; out_frame_start<=0; out_frame_end<=0;
             received<=0; c_units<=0; c_rows<=0; c_cols<=0; col_acc<=0; square<=0;
             c_encoded<=0; sym_acc<=0; c_bps<=0; c_body<=0;
-            header<=0; bps<=0; frame<=0; units<=0; rows<=0; cols<=0;
+            c_info<=0; c_crc<=0; c_byte<=0; c_step<=0; c_cbits<=0; c_cst<=0; c_wire<=0;
+            hwire<=0; hs<=0; bps<=0; frame<=0; units<=0; rows<=0; cols<=0;
             produced<=0; encoded<=0; body_syms<=0; sc<=0; sym<=0; byte_q<=0;
             hdr_content<=0; hdr_filler<=0; bit_idx<=0; fill_count<=0;
             conv_state<=0; group<=0; filler_idx<=0; byte_count<=0;
@@ -155,9 +186,9 @@ module tx_bit_domain #(
                     d_frame[cbank]<=cfg_fseq; c_bps<=request_bps; d_bps[cbank]<=request_bps;
                     c_units<=cfg_payload_bits[15:3]; received<=0;
                     c_encoded<=enc_request;
-                    // Version1, big-endian raw length, mod, CRC none=1,
-                    // fec0 none=0, fec1 conv_v27=1, eight user bytes.
-                    d_header[cbank]<={8'd1,cfg_payload_bits,{5'd0,cfg_mod},8'h20,8'h01,cfg_user};
+                    // v3: version 3, length, mod, crc none(1)|fec0 none(0),
+                    // dmrs off(0)|fec1 conv_v27(1), c2_len 0, six user bytes
+                    c_info<={8'd3,cfg_payload_bits,{5'd0,cfg_mod},8'h20,8'h01,16'd0,cfg_user};
                     c_body<=0; sym_acc<=0;
                     cstate<=C_RECV;
                 end
@@ -179,10 +210,26 @@ module tx_bit_domain #(
             C_COLS: if (col_acc>=c_units) cstate<=C_COUNT;
                 else begin col_acc<=col_acc+c_rows; c_cols<=c_cols+1; end
             C_COUNT: if (sym_acc>=c_encoded) begin
-                d_units[cbank]<=c_units; d_rows[cbank]<=c_rows; d_cols[cbank]<=c_cols;
-                d_encoded[cbank]<=c_encoded; d_body[cbank]<=c_body;
-                dvalid[cbank]<=1; cbank<=!cbank; cstate<=C_IDLE;
+                c_crc<=32'hffffffff; c_byte<=0; cstate<=C_CRC;
             end else begin sym_acc<=sym_acc+18'd216*{15'd0,c_bps}; c_body<=c_body+1; end
+            // header crc16 over the 14 info bytes, one byte per clock
+            C_CRC: if (c_byte==14) begin
+                c_cbits<={c_info,~c_crc[15:0]}; c_step<=0; c_cst<=0; cstate<=C_CONV;
+            end else begin
+                c_crc<=crc_byte(c_crc, c_info[111-8*c_byte -: 8]); c_byte<=c_byte+1;
+            end
+            // header conv_v27 with tail: 134 steps, 2 wire bits each
+            C_CONV: begin
+                c_wire[2*c_step]   <= ^(c_reg & 7'o171);
+                c_wire[2*c_step+1] <= ^(c_reg & 7'o133);
+                c_cst<=c_reg[5:0]; c_cbits<={c_cbits[126:0],1'b0};
+                if (c_step==133) begin
+                    d_hwire[cbank]<={^(c_reg & 7'o133), ^(c_reg & 7'o171), c_wire[265:0]};
+                    d_units[cbank]<=c_units; d_rows[cbank]<=c_rows; d_cols[cbank]<=c_cols;
+                    d_encoded[cbank]<=c_encoded; d_body[cbank]<=c_body;
+                    dvalid[cbank]<=1; cbank<=!cbank; cstate<=C_IDLE;
+                end else c_step<=c_step+1;
+            end
             default: begin cstate<=C_IDLE; st_error<=1; end
             endcase
 
@@ -201,7 +248,7 @@ module tx_bit_domain #(
             // ================= emit =================
             case (estate)
             E_IDLE: if (dvalid[ebank]) begin
-                header<=d_header[ebank]; bps<=d_bps[ebank]; frame<=d_frame[ebank];
+                hwire<=d_hwire[ebank]; bps<=d_bps[ebank]; frame<=d_frame[ebank];
                 units<=d_units[ebank]; rows<=d_rows[ebank]; cols<=d_cols[ebank];
                 encoded<=d_encoded[ebank]; body_syms<=d_body[ebank];
                 r<=0; c<=0; row_base<=0; fetched<=0; nxt_ok<=0; fetching<=1;
@@ -211,22 +258,24 @@ module tx_bit_domain #(
                 out_valid<=1; out_bits<=0; out_n<=0; out_sc<=0;
                 out_sym_idx<=0; out_stype<=0; out_fseq<=frame;
                 out_frame_start<=1; out_frame_end<=0;
-                sc<=0; hdr_content<=0; hdr_filler<=0; estate<=E_HEADER;
+                hs<=0; sc<=0; hdr_content<=0; hdr_filler<=0; estate<=E_HEADER;
             end
             E_HEADER: if (advance) begin
-                out_valid<=1; out_n<=1; out_sc<=sc; out_sym_idx<=1;
+                out_valid<=1; out_n<=1; out_sc<=sc; out_sym_idx<=hs<216 ? 8'd1 : 8'd2;
                 out_stype<=1; out_fseq<=frame; out_frame_start<=0; out_frame_end<=0;
-                if (select_bit[sc]) begin
-                    out_bits<={5'd0,header[111-hdr_content]^mask[hdr_content]};
+                if (h3_sel[hs]) begin
+                    out_bits<={5'd0,hwire[hdr_content]^h3_mask[hdr_content]};
                     hdr_content<=hdr_content+1;
                 end else begin
-                    out_bits<={5'd0,header_fill[hdr_filler]}; hdr_filler<=hdr_filler+1;
+                    out_bits<={5'd0,h3_fill[hdr_filler]}; hdr_filler<=hdr_filler+1;
                 end
-                if (sc==215) begin
-                    sc<=0; sym<=2; byte_count<=0; produced<=0; conv_state<=0;
+                hs<=hs+1;
+                if (sc==215) sc<=0; else sc<=sc+1;
+                if (hs==431) begin
+                    sym<=3; byte_count<=0; produced<=0; conv_state<=0;
                     fill_count<=0; group<=0; filler_idx<=0; bit_idx<=0;
                     estate<=E_FIRST;
-                end else sc<=sc+1;
+                end
             end
             E_FIRST: if (nxt_ok) begin byte_q<=byte_rd; nxt_ok<=0; estate<=E_ENCODE; end
             E_ENCODE: if (step) begin
@@ -244,11 +293,11 @@ module tx_bit_domain #(
                     out_valid<=1; out_bits<=next_group; out_n<=bps;
                     out_sc<=sc; out_sym_idx<=sym; out_stype<=3; out_fseq<=frame;
                     out_frame_start<=0;
-                    out_frame_end<=sc==215 && sym==body_syms+1;
+                    out_frame_end<=sc==215 && sym==body_syms+2;
                     fill_count<=0; group<=0;
                     if (sc==215) begin
                         sc<=0; sym<=sym+1;
-                        if (sym==body_syms+1) estate<=E_FINISH;
+                        if (sym==body_syms+2) estate<=E_FINISH;
                     end else sc<=sc+1;
                 end else fill_count<=fill_count+2;
             end

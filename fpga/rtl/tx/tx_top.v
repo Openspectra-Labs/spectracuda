@@ -4,7 +4,7 @@
 module tx_top(
  input wire clk_bit,clk_sample,arst,sample_ce,
  input wire cfg_valid,output wire cfg_ready,input wire[15:0] cfg_payload_bits,
- input wire[2:0] cfg_mod,input wire[63:0] cfg_user,input wire[1:0] cfg_fseq,
+ input wire[2:0] cfg_mod,input wire[47:0] cfg_user,input wire[1:0] cfg_fseq,
  input wire in_valid,output wire in_ready,input wire[7:0] in_byte,input wire in_last,
  output wire out_valid,output wire signed[15:0] out_i,out_q,
  output wire out_active,out_frame_start,out_frame_end,output wire[1:0] out_fseq,

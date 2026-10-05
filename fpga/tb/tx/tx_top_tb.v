@@ -2,7 +2,7 @@
 module tx_top_tb;
  reg clkbit=0,clk=0;always #4 clkbit=~clkbit;always #5 clk=~clk;
  reg arst=1,ce=0,cv=0,iv=0,last=0;
- reg[15:0] len=0;reg[2:0] modcode=0;reg[63:0] userword=0;reg[1:0] frame=0;
+ reg[15:0] len=0;reg[2:0] modcode=0;reg[47:0] userword=0;reg[1:0] frame=0;
  reg[7:0] byte_in=0;
  wire cr,ir,valid,active,fs,fe,bdone,be,ferr,seqerr,under,clipped,ifterr;
  wire signed[15:0] re,im;wire[1:0] fq;wire[15:0] aborts;

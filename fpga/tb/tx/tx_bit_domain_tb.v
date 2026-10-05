@@ -4,7 +4,7 @@ module tx_bit_domain_tb;
     reg rst=1, cfg_valid=0, in_valid=0, in_last=0;
     reg [15:0] length_bits=0;
     reg [2:0] mod_code=0;
-    reg [63:0] user_data=0;
+    reg [47:0] user_data=0;
     reg [1:0] frame=0;
     reg [7:0] byte_in=0;
     wire cfg_ready,in_ready,valid,fs,fe,done,error;
