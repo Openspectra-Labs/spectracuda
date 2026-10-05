@@ -53,12 +53,13 @@ module frame_sync #(
     // Threshold as a ratio, default 0.3 = 3/10 (DEFAULT_SYNC_THRESHOLD).
     parameter integer THRESH_NUM = 3,
     parameter integer THRESH_DEN = 10,
-    // sc_sync_rtl is a 3-stage pipeline (s0 fetch / s1 multiply /
-    // s2 accumulate), so its out_valid for candidate d lands 3 cycles
-    // after the sample that completes d. Without this the replay starts
+    // sc_sync_rtl is a 4-stage pipeline (s0 fetch / s0b re-register /
+    // s1 multiply / s2 accumulate), so its out_valid for candidate d lands
+    // 4 cycles after the sample that completes d. (3 before s0b was added
+    // for 100 MHz timing.) Without this the replay starts
     // 3 samples late -- measured, not assumed: it showed up as a
     // start_index of 203 against Python's 200.
-    parameter integer SC_LATENCY = 3,
+    parameter integer SC_LATENCY = 4,
     parameter integer STAGES     = 16   // cordic_vec depth for |P|
 )(
     input  wire                        clk,

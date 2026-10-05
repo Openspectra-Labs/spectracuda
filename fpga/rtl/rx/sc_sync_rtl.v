@@ -106,6 +106,15 @@ module sc_sync_rtl #(
     reg signed [SAMPLE_W-1:0] s0_m_i, s0_m_q, s0_o_i, s0_o_q, s0_n_i, s0_n_q;
     reg s0_ph_b, s0_ph_c, s0_emit, s0_v;
 
+    // ---------------- S0b: fetch re-register ----------------
+    // S0 is the buffer's read register. Without S0b, Vivado folds S0 into
+    // the DSP input registers and the 257-deep buffer drives the DSPs
+    // directly: the RX's worst 100 MHz path (1 logic level, ~240 endpoints,
+    // nearly all routing). S0b gives the DSPs their own input registers and
+    // leaves S0 next to the buffer. +1 clock: frame_sync SC_LATENCY = 4.
+    reg signed [SAMPLE_W-1:0] s0b_m_i, s0b_m_q, s0b_o_i, s0b_o_q, s0b_n_i, s0b_n_q;
+    reg s0b_ph_b, s0b_ph_c, s0b_emit, s0b_v;
+
     // ---------------- S1: multiply ----------------
     reg signed [PROD_W-1:0] s1_ain_re, s1_ain_im, s1_aout_re, s1_aout_im;
     reg signed [PROD_W-1:0] s1_e_out, s1_e_mid, s1_e_in;
@@ -128,7 +137,8 @@ module sc_sync_rtl #(
             rp_mid <= INIT_MID;
             rp_out <= INIT_OUT;
             n      <= {CNT_W{1'b0}};
-            s0_v <= 1'b0; s1_v <= 1'b0; s2_v <= 1'b0;
+            s0_v <= 1'b0; s0b_v <= 1'b0; s1_v <= 1'b0; s2_v <= 1'b0;
+            s0b_emit <= 1'b0; s0b_ph_b <= 1'b0; s0b_ph_c <= 1'b0;
             s0_emit <= 1'b0; s1_emit <= 1'b0; s2_emit_or_slide <= 1'b0;
             s0_ph_b <= 1'b0; s0_ph_c <= 1'b0;
             s1_ph_b <= 1'b0; s1_ph_c <= 1'b0;
@@ -156,18 +166,25 @@ module sc_sync_rtl #(
                 n      <= n + 1'b1;
             end
 
+            // ---- S0b: fetch re-register (every clock, like S1) ----
+            s0b_v    <= s0_v;    s0b_emit <= s0_emit;
+            s0b_ph_b <= s0_ph_b; s0b_ph_c <= s0_ph_c;
+            s0b_m_i <= s0_m_i; s0b_m_q <= s0_m_q;
+            s0b_o_i <= s0_o_i; s0b_o_q <= s0_o_q;
+            s0b_n_i <= s0_n_i; s0b_n_q <= s0_n_q;
+
             // ---- S1: seven 16x16 products, one DSP48E1 each ----
-            s1_v    <= s0_v;
-            s1_ph_b <= s0_ph_b;
-            s1_ph_c <= s0_ph_c;
-            s1_emit <= s0_emit;
-            s1_ain_re  <= s0_m_i*s0_n_i + s0_m_q*s0_n_q;
-            s1_ain_im  <= s0_m_i*s0_n_q - s0_m_q*s0_n_i;
-            s1_aout_re <= s0_o_i*s0_m_i + s0_o_q*s0_m_q;
-            s1_aout_im <= s0_o_i*s0_m_q - s0_o_q*s0_m_i;
-            s1_e_out   <= s0_o_i*s0_o_i + s0_o_q*s0_o_q;
-            s1_e_mid   <= s0_m_i*s0_m_i + s0_m_q*s0_m_q;
-            s1_e_in    <= s0_n_i*s0_n_i + s0_n_q*s0_n_q;
+            s1_v    <= s0b_v;
+            s1_ph_b <= s0b_ph_b;
+            s1_ph_c <= s0b_ph_c;
+            s1_emit <= s0b_emit;
+            s1_ain_re  <= s0b_m_i*s0b_n_i + s0b_m_q*s0b_n_q;
+            s1_ain_im  <= s0b_m_i*s0b_n_q - s0b_m_q*s0b_n_i;
+            s1_aout_re <= s0b_o_i*s0b_m_i + s0b_o_q*s0b_m_q;
+            s1_aout_im <= s0b_o_i*s0b_m_q - s0b_o_q*s0b_m_i;
+            s1_e_out   <= s0b_o_i*s0b_o_i + s0b_o_q*s0b_o_q;
+            s1_e_mid   <= s0b_m_i*s0b_m_i + s0b_m_q*s0b_m_q;
+            s1_e_in    <= s0b_n_i*s0b_n_i + s0b_n_q*s0b_n_q;
 
             // ---- S2: per-phase deltas, so S3 is one uniform adder ----
             s2_v <= s1_v;
