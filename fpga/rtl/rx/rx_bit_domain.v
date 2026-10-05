@@ -48,8 +48,8 @@ module rx_bit_domain #(
     parameter integer MAX_PAYLOAD_SYM = 128,
     parameter integer CB_DEPTH        = MAX_PAYLOAD_SYM * `N_DATA,
     // 1 = inner frequency de-interleaver (spectracuda interleaver2) before
-    // the Viterbi; 0 = off (the frame format the RTL is pinned to today)
-    parameter integer IL2             = 0
+    // the Viterbi (v3 step 1b on); 0 = off
+    parameter integer IL2             = 1
 )(
     input  wire                     clk,
     input  wire                     rst,

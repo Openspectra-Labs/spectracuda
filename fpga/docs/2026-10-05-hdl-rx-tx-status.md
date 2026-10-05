@@ -26,7 +26,11 @@ flow is retired from the RX/TX harnesses.
   soft values then differ, through the per-subcarrier weight.
 - Still to verify in Vivado: LUT and timing of the new decoder, sc_sync S0b
   gain, soft block size (694 vs 500).
-- Next: step 1b-IL2 (interleaver2 on), then step 2 DMRS.
+- Step 1b (interleaver2 "block", Python default) also done: TX 36/36,
+  loopback 5/5, frame_v3 13/13 (bit domain exact on its own inputs at
+  every SNR), fixtures 7/7, rate matrix 0 failures, FD 87/87, BD 44/44.
+  At 12 dB the window offset above costs 4 bytes vs Python.
+- Next: step 2 DMRS.
 
 ## 1. Where we are
 

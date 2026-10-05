@@ -169,13 +169,35 @@ def one(idx, bits, mod, cfo=0.0, snr=None, cps=1.0, bd_mhz=125.0, root=None):
             (snr is not None and snr < 20.0) or (near >= 0.995 and abs(ratio - 1.0) <= 0.05))
         llr_msg = (f"llr {n}/{len(pyv)} identical {100*same:.2f}% within1 {100*near:.3f}% "
                    f"scale {ratio:.3f}")
+    # Bit domain exact GIVEN ITS INPUTS: Python's interleaver2 decode + soft
+    # Viterbi + outer deinterleave on the RTL's own FD soft values must give
+    # the RTL's bytes, at every SNR. Isolates IL2 / Viterbi / deinterleaver
+    # from the front end.
+    ok_bd = False
+    if py_q is not None:
+        bps = {"qpsk": 2, "qam16": 4, "qam64": 6}[mod]
+        q = []
+        for line in open(os.path.join(cap_dir, "i2.txt")):
+            t = [int(x) for x in line.split()]
+            if t[3] == 3:
+                q.extend(t[5:5 + t[4]])
+        soft = np.clip(np.rint(128 - 127 * np.array(q) / 7), 0, 255).astype(np.uint8)[None, :]
+        soft = np.asarray(o._apply_interleaver2(soft, encode=False, block=216 * bps))
+        enc = (bits + 6) * 2
+        dec = np.asarray(o.packetizer.decode(np.zeros((1, enc), np.uint8), soft=soft[:, :enc])["bits"]).ravel()[:bits]
+        ok_bd = [int(x) for x in np.packbits(dec.astype(np.uint8))] == vals
     clean = not cfo and snr is None
-    ok = ok_hdr and ok_py and ok_stat and ok_llr and ok_b1 and (ok_sent or not clean)
+    # bytes == Python gated at SNR >= 20 dB, for the same front-end reason
+    # as the soft values (one()'s ok_llr comment): below that a 2-5 sample
+    # FFT-window difference changes the soft values and so can change bytes.
+    low = snr is not None and snr < 20.0
+    ok = (ok_hdr and ok_bd and (ok_py or low) and ok_stat and ok_llr and ok_b1
+          and (ok_sent or not clean))
     nerr = sum(a != b for a, b in zip(vals, sent)) + abs(len(vals) - len(sent))
     if ok:
         shutil.rmtree(os.path.join(d, "obj"), ignore_errors=True)
     return ok, (f"hdr={'ok' if ok_hdr else got_hdr} bytes {len(vals)}/{len(sent)} "
-                f"vs_python={'=' if ok_py else '!='} {llr_msg} vs_sent_err={nerr} "
+                f"vs_python={'=' if ok_py else '!='} bd_exact={ok_bd} {llr_msg} vs_sent_err={nerr} "
                 f"B1hwm={b1}{'' if ok_b1 else ' OVER'} status={status}")
 
 

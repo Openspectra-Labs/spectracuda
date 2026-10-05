@@ -1,6 +1,6 @@
-// TX bit domain, protected-header (v3) profile at step 1 (fpga/sim/
-// golden_ref_v3.py): host bytes -> block interleave -> conv_v27; IL2 none,
-// no DMRS yet. clk_bit is 125 MHz. rst is synchronous. Payload CRC/RS
+// TX bit domain, v3 profile at step 1b (fpga/sim/golden_ref_v3.py): host
+// bytes -> block interleave -> conv_v27 -> pad -> interleaver2 (block, per
+// symbol); no DMRS yet. clk_bit is 125 MHz. rst is synchronous. Payload CRC/RS
 // remain host-side for now. T1 bits[0] is FIRST.
 //
 // Frame on T1:   TRAIN token (sym 0, n=0)
@@ -54,7 +54,7 @@ module tx_bit_domain #(
     // capture side
     localparam C_IDLE=0, C_RECV=1, C_SQRT=2, C_COLS=3, C_COUNT=4, C_CRC=5, C_CONV=6;
     // emit side
-    localparam E_IDLE=0, E_TRAIN=1, E_HEADER=2, E_FIRST=3, E_ENCODE=4, E_FINISH=5;
+    localparam E_IDLE=0, E_TRAIN=1, E_HEADER=2, E_DATA=3, E_FINISH=5;
 
     (* ram_style="block" *) reg [7:0] packet [0:(2<<AW)-1];
     reg [0:0] h3_mask [0:267], h3_sel [0:431], h3_fill [0:163];
@@ -110,27 +110,32 @@ module tx_bit_domain #(
     wire        c_in_bit = c_step < 128 ? c_cbits[127] : 1'b0;   // 6-bit zero tail
     wire [6:0]  c_reg = {c_cst, c_in_bit};
 
-    // ---- emit side ----
+    // ---- emit side: descriptor in use ----
     reg [2:0]  estate;
     reg        ebank;
     reg [267:0] hwire;
     reg [2:0]  bps;
     reg [1:0]  frame;
     reg [12:0] units, rows, cols;
-    reg [17:0] produced, encoded;
-    reg [7:0]  body_syms, sc, sym, byte_q;
-    reg [8:0]  hs, hdr_content;      // header slot 0..431, wire bit
+    reg [17:0] encoded;
+    reg [7:0]  body_syms, sc, sym, dsym;   // group in symbol, sym_idx, data symbols sent
+    reg [8:0]  hs, hdr_content;            // header slot 0..431, wire bit
     reg [7:0]  hdr_filler;
-    reg [2:0]  bit_idx, fill_count;
-    reg [5:0]  conv_state, group;
+
+    // ---- ENCODER: outer-interleaved bytes -> conv_v27 pairs -> symbol buffers ----
+    // Starts with the frame (during TRAIN/HEADER), one trellis step per clock,
+    // into a ping-pong pair of symbol buffers (pairs of coded bits, symbol
+    // order); stalls only when both buffers are full.
+    reg        enc_on, nxt_ok, fetching, ebk, byte_q_ok;
+    reg [12:0] r, c, row_base, fetched, byte_count;
+    reg [7:0]  byte_rd, byte_q, esym;
+    reg [2:0]  bit_idx;
+    reg [5:0]  conv_state;
+    reg [17:0] produced;
     reg [10:0] filler_idx;
-    reg [12:0] byte_count;
-    // prefetch: (r, c, row_base) is the next interleaver cell to look at
-    reg [12:0] r, c, row_base, fetched;
-    reg        nxt_ok, fetching;
-    reg [7:0]  byte_rd;
+    reg [9:0]  waddr;                      // pair index within the symbol
+    reg        bfull [0:1];
     wire [12:0] address = row_base+c;
-    wire advance = !out_valid || out_ready;
     wire source_bit = byte_count < units ? byte_q[7-bit_idx] : 1'b0;
     wire [6:0] trellis = {conv_state,source_bit};
     wire first_code = ^(trellis & 7'o171);
@@ -138,17 +143,53 @@ module tx_bit_domain #(
     wire [11:0] filler_base = (bps==2) ? 12'd0 : (bps==4 ? 12'd1296 : 12'd2592);
     wire code0 = produced<encoded ? first_code : payload_fill[filler_base+{1'b0,filler_idx}];
     wire code1 = produced<encoded ? second_code : payload_fill[filler_base+{1'b0,filler_idx}+12'd1];
-    reg [5:0] next_group;
-    always @* begin
-        next_group=group;
-        next_group[fill_count]=code0;
-        next_group[fill_count+3'd1]=code1;
-    end
-    wire emit_group = fill_count+2==bps;
+    wire [9:0] pairs_m1 = bps==2 ? 10'd215 : (bps==4 ? 10'd431 : 10'd647);
     // a byte boundary needs the prefetched byte unless the payload is done
     wire need_byte = produced<encoded && byte_count<units && bit_idx==7 &&
                      byte_count!=units-1;
-    wire step = estate==E_ENCODE && (!emit_group || advance) && (!need_byte || nxt_ok);
+    wire enc_step = enc_on && byte_q_ok && !bfull[ebk] && (!need_byte || nxt_ok);
+    (* ram_style="distributed" *) reg [1:0] bitbuf [0:2047];   // {bank, pair}
+    always @(posedge clk_bit) if (enc_step) bitbuf[{ebk,waddr}] <= {code1,code0};
+
+    // ---- IL2 READER (spectracuda interleaver2 = block, per symbol) ----
+    // The symbol's n = 216*bps coded bits were written row-major into an
+    // M x N grid (M = 1 + floor(sqrt(n)), N = ceil(n/M)) and are sent
+    // column-major, virtual cells dropped: QPSK 21x21 (F 12), 16-QAM 30x29
+    // (F 23), 64-QAM 37x36 (F 0), F = valid cells in the last row. Two
+    // cells per clock, both from REGISTERED addresses: A = (ic, ir, ij) and
+    // B = (bc, brw, bj); each step loads A' = next(B), B' = next(A').
+    reg        rbk;
+    reg [5:0]  ic, ir, bc, brw;
+    reg [10:0] ij, bj;                     // row-major index r*N + c
+    reg [2:0]  fill_count;
+    reg [5:0]  group;
+    wire [5:0] gM = bps==2 ? 6'd21 : (bps==4 ? 6'd30 : 6'd37);
+    wire [5:0] gN = bps==2 ? 6'd21 : (bps==4 ? 6'd29 : 6'd36);
+    wire [5:0] gF = bps==2 ? 6'd12 : (bps==4 ? 6'd23 : 6'd0);
+    function [22:0] next_cell(input [5:0] cc, input [5:0] rr, input [10:0] jj,
+                              input [5:0] M, input [5:0] N, input [5:0] F);
+        reg [5:0] len;
+        begin
+            len = (cc < F) ? M : M - 6'd1;
+            if (rr + 6'd1 < len) next_cell = {cc, rr + 6'd1, jj + 11'(N)};
+            else                 next_cell = {cc + 6'd1, 6'd0, 11'(cc) + 11'd1};
+        end
+    endfunction
+    wire [22:0] cell_n  = next_cell(bc, brw, bj, gM, gN, gF);
+    wire [22:0] cell_nb = next_cell(cell_n[22:17], cell_n[16:11], cell_n[10:0], gM, gN, gF);
+    wire [1:0] wa = bitbuf[{rbk, ij[10:1]}];
+    wire [1:0] wb = bitbuf[{rbk, bj[10:1]}];
+    wire bit_a = wa[ij[0]], bit_b = wb[bj[0]];
+    reg [5:0] next_group;
+    always @* begin
+        next_group = group;
+        next_group[fill_count] = bit_a;
+        next_group[fill_count+3'd1] = bit_b;
+    end
+    wire advance = !out_valid || out_ready;
+    wire emit_group = fill_count+2==bps;
+    wire rd_step = estate==E_DATA && bfull[rbk] && (!emit_group || advance);
+    wire last_data = dsym==body_syms-1;
 
     // capture-side memory write
     always @(posedge clk_bit)
@@ -170,9 +211,11 @@ module tx_bit_domain #(
             c_encoded<=0; sym_acc<=0; c_bps<=0; c_body<=0;
             c_info<=0; c_crc<=0; c_byte<=0; c_step<=0; c_cbits<=0; c_cst<=0; c_wire<=0;
             hwire<=0; hs<=0; bps<=0; frame<=0; units<=0; rows<=0; cols<=0;
-            produced<=0; encoded<=0; body_syms<=0; sc<=0; sym<=0; byte_q<=0;
+            produced<=0; encoded<=0; body_syms<=0; sc<=0; sym<=0; dsym<=0; byte_q<=0;
             hdr_content<=0; hdr_filler<=0; bit_idx<=0; fill_count<=0;
             conv_state<=0; group<=0; filler_idx<=0; byte_count<=0;
+            enc_on<=0; byte_q_ok<=0; ebk<=0; esym<=0; waddr<=0; bfull[0]<=0; bfull[1]<=0;
+            rbk<=0; ic<=0; ir<=0; ij<=0; bc<=0; brw<=0; bj<=0;
             r<=0; c<=0; row_base<=0; fetched<=0; nxt_ok<=0; fetching<=0;
         end else begin
             frame_done<=0;
@@ -245,6 +288,27 @@ module tx_bit_domain #(
                 else begin r<=r+1; row_base<=row_base+cols; end
             end
 
+            // ================= encoder =================
+            if (enc_on && !byte_q_ok) begin
+                // first byte of the frame
+                if (nxt_ok) begin byte_q<=byte_rd; nxt_ok<=0; byte_q_ok<=1; end
+            end else if (enc_step) begin
+                produced<=produced+2;
+                if (produced<encoded) begin
+                    conv_state<=trellis[5:0];
+                    if (byte_count<units) begin
+                        if (bit_idx==7) begin
+                            byte_count<=byte_count+1; bit_idx<=0;
+                            if (need_byte) begin byte_q<=byte_rd; nxt_ok<=0; end
+                        end else bit_idx<=bit_idx+1;
+                    end
+                end else filler_idx<=filler_idx+2;
+                if (waddr==pairs_m1) begin
+                    waddr<=0; bfull[ebk]<=1; ebk<=!ebk; esym<=esym+1;
+                    if (esym==body_syms-1) enc_on<=0;
+                end else waddr<=waddr+1;
+            end
+
             // ================= emit =================
             case (estate)
             E_IDLE: if (dvalid[ebank]) begin
@@ -252,6 +316,9 @@ module tx_bit_domain #(
                 units<=d_units[ebank]; rows<=d_rows[ebank]; cols<=d_cols[ebank];
                 encoded<=d_encoded[ebank]; body_syms<=d_body[ebank];
                 r<=0; c<=0; row_base<=0; fetched<=0; nxt_ok<=0; fetching<=1;
+                enc_on<=1; byte_q_ok<=0; produced<=0; byte_count<=0; bit_idx<=0;
+                conv_state<=0; filler_idx<=0; waddr<=0; esym<=0; ebk<=0; rbk<=0;
+                bfull[0]<=0; bfull[1]<=0;
                 estate<=E_TRAIN;
             end
             E_TRAIN: if (advance) begin
@@ -272,32 +339,25 @@ module tx_bit_domain #(
                 hs<=hs+1;
                 if (sc==215) sc<=0; else sc<=sc+1;
                 if (hs==431) begin
-                    sym<=3; byte_count<=0; produced<=0; conv_state<=0;
-                    fill_count<=0; group<=0; filler_idx<=0; bit_idx<=0;
-                    estate<=E_FIRST;
+                    sym<=3; dsym<=0; fill_count<=0; group<=0;
+                    ic<=0; ir<=0; ij<=0; bc<=0; brw<=6'd1; bj<=11'(gN);
+                    estate<=E_DATA;
                 end
             end
-            E_FIRST: if (nxt_ok) begin byte_q<=byte_rd; nxt_ok<=0; estate<=E_ENCODE; end
-            E_ENCODE: if (step) begin
-                group<=next_group; produced<=produced+2;
-                if (produced<encoded) begin
-                    conv_state<=trellis[5:0];
-                    if (byte_count<units) begin
-                        if (bit_idx==7) begin
-                            byte_count<=byte_count+1; bit_idx<=0;
-                            if (need_byte) begin byte_q<=byte_rd; nxt_ok<=0; end
-                        end else bit_idx<=bit_idx+1;
-                    end
-                end else filler_idx<=filler_idx+2;
+            E_DATA: if (rd_step) begin
+                group<=next_group;
+                {ic, ir, ij} <= cell_n; {bc, brw, bj} <= cell_nb;
                 if (emit_group) begin
                     out_valid<=1; out_bits<=next_group; out_n<=bps;
                     out_sc<=sc; out_sym_idx<=sym; out_stype<=3; out_fseq<=frame;
                     out_frame_start<=0;
-                    out_frame_end<=sc==215 && sym==body_syms+2;
+                    out_frame_end<=sc==215 && last_data;
                     fill_count<=0; group<=0;
                     if (sc==215) begin
-                        sc<=0; sym<=sym+1;
-                        if (sym==body_syms+2) estate<=E_FINISH;
+                        sc<=0; sym<=sym+1; dsym<=dsym+1;
+                        bfull[rbk]<=0; rbk<=!rbk;
+                        ic<=0; ir<=0; ij<=0; bc<=0; brw<=6'd1; bj<=11'(gN);
+                        if (last_data) estate<=E_FINISH;
                     end else sc<=sc+1;
                 end else fill_count<=fill_count+2;
             end

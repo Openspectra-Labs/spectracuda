@@ -1,7 +1,8 @@
 """Pinned Python reference for the v3 RTL format, built up step by step
 (fpga/docs/modem-system-design.md section 7). Step 1 = protected header
-only: interleaver2 "none", no DMRS, no C2, no RS/CRC, 4-bit soft decision
-with the "thresh_wq" table metric (what fpga/rtl/rx/demapper_soft.v does).
+(done); step 1b = interleaver2 "block" on (Python's default). No DMRS, no
+C2, no RS/CRC yet; 4-bit soft decision with the "thresh_wq" table metric
+(what fpga/rtl/rx/demapper_soft.v does).
 Each later step enables one more feature here, never several at once.
 
 Every v3 harness (RX and TX) imports spectracuda from a worktree pinned
@@ -40,7 +41,7 @@ def ofdm(modem: str, dmrs_interval: int = 0, **extra):
               sync="schmidl_cox", cfo="schmidl_cox", channel_estimator="ls", equalizer="mmse",
               modem=modem, fec1="conv_v27", interleaver="block",
               interleaver_kwargs={"unit_bits": 8},
-              interleaver2="none",          # step 1b turns this on
+              interleaver2="block",         # step 1b (Python default)
               # 4-bit soft decision, the table metric the RTL implements
               soft_decision=True, soft_llr_bits=4, soft_llr_metric="thresh_wq",
               dmrs_interval=dmrs_interval)  # step 2 uses this

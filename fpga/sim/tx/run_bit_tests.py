@@ -43,6 +43,7 @@ for length in (8,16,64,512,2000,16384):
         encoded=np.asarray(ofdm.packetizer.encode(raw))[0]
         padding=(-len(encoded))%(216*bps)
         padded=np.concatenate([encoded,ofdm._payload_filler_bits[:padding]])
+        padded=np.asarray(ofdm._apply_interleaver2(padded[None,:],encode=True,block=216*bps))[0]  # IL2
         user=bytes.fromhex("0123456789ab");fq=code%4
         content=codec.encode_bits(length,mod,"none",user,"none","conv_v27",0,0)
         hdr=np.empty(432,dtype=np.uint8);hdr[pos]=content

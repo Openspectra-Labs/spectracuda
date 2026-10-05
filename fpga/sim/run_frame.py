@@ -173,6 +173,13 @@ def main() -> None:
     if len(fecs) == 2 and np.asarray(fecs[0]).shape[-1] == hdr_wire:
         seen["fec_in_conv_v27"] = fecs[1:]
 
+    # interleaver2 (per-symbol block permutation) is a _PermutationInterleaver
+    # too and runs BEFORE the FEC (on the hard bits and on the soft values);
+    # the outer byte interleaver, after the FEC, is the last call.
+    dis = seen.get("deint_in", [])
+    if len(dis) > 1:
+        seen["deint_in"], seen["deint_out"] = dis[-1:], seen["deint_out"][-1:]
+
     def single(key):
         calls = seen.get(key, [])
         if len(calls) != 1:
