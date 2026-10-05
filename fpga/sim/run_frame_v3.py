@@ -10,7 +10,7 @@ ONCE, the same samples feed Python's own receiver and the RTL. PASS =
   - 4-bit soft values: >= 99.5% within one level of Python's, same scale
     (at SNR >= 20 dB; reported but not gated below, see one())
   - no FIFO overflow, no FD/BD error flags
-  - at C = 2.5 (40 Msps at 100 MHz): B1 high-water <= 1280 - 256 (C < 2.5
+  - at C = 2.5 (40 Msps at 100 MHz): B1 high-water <= 2048 - 256 (C < 2.5
     is a stress mode beyond the real rate; B1 must only not overflow)
 
     .venv/bin/python fpga/sim/run_frame_v3.py            # default matrix
@@ -29,7 +29,7 @@ from spectracuda.sim import Channel
 from spectracuda.framing.header import MOD_SCHEME_CODES
 
 GUARD = 200
-B1_SIZE, B1_MARGIN = 1280, 256
+B1_SIZE, B1_MARGIN = 2048, 256
 SRCS = ["tb/rx/rx_top_tb.v", "rtl/rx/rx_top.v", "rtl/rx/rx_time_domain.v", "rtl/rx/rx_freq_domain.v",
         "rtl/common/sync_fifo_fwft.v", "rtl/rx/rx_bit_domain.v", "rtl/rx/il2_deint.v",
         "rtl/common/cdc_async_fifo.v", "rtl/common/cdc_bundle.v", "rtl/common/cdc_reset_sync.v",
@@ -38,7 +38,7 @@ SRCS = ["tb/rx/rx_top_tb.v", "rtl/rx/rx_top.v", "rtl/rx/rx_time_domain.v", "rtl/
         "rtl/rx/ls_chanest.v", "rtl/rx/mmse_eq.v", "rtl/rx/pilot_cpe.v", "rtl/rx/header_decode_v3.v",
         "rtl/rx/demapper.v", "rtl/rx/demapper_soft.v", "rtl/rx/llr_weight.v",
         "rtl/common/viterbi_dec.v", "rtl/common/viterbi_dec_ovl.v", "rtl/common/viterbi_dec_soft.v",
-        "rtl/rx/deinterleaver.v", "tb/rx/stubs/xfft_256.v"]
+        "rtl/rx/deinterleaver.v", "rtl/rx/rs_dec.v", "tb/rx/stubs/xfft_256.v"]
 FULL_SCALE = (1 << 15) - 1
 DMRS_OF_CODE = {v: k for k, v in g.DMRS_CODE.items()}
 
@@ -87,15 +87,15 @@ def build_and_run(case_dir, rx, bits, cps, bd_mhz, capture):
         t = line.split()
         if not t:
             continue
-        if t[0] in ("OVF", "FD", "BD"):
+        if t[0] in ("OVF", "FD", "BD", "ST"):
             status[t[0]] = [int(x) for x in t[1:]]
         else:
             vals.append(int(t[0]))
     return hdr, vals, status
 
 
-def one(idx, bits, mod, cfo=0.0, snr=None, cps=1.0, bd_mhz=125.0, root=None):
-    o = g.ofdm(mod)
+def one(idx, bits, mod, dmrs=0, cfo=0.0, snr=None, cps=1.0, bd_mhz=125.0, root=None):
+    o = g.ofdm(mod, dmrs)
     rng = np.random.default_rng(1000 + idx)
     raw = rng.integers(0, 2, size=(1, bits)).astype("uint8")
     user = bytes(rng.integers(0, 256, 6).tolist())
@@ -131,12 +131,17 @@ def one(idx, bits, mod, cfo=0.0, snr=None, cps=1.0, bd_mhz=125.0, root=None):
     open(os.path.join(cap_dir, "o1.txt"), "w").write("".join(f"{v}\n" for v in vals))
     sent = [int(x) for x in np.packbits(raw[0])]
     # header: RTL fields vs what was sent (= Python's decode on a found frame)
-    want_hdr = [str(bits), str(MOD_SCHEME_CODES[mod]), "0", "1", str(g.DMRS_CODE[0]), "0", user.hex()]
-    got_hdr = [hdr[i] for i in (0, 1, 3, 4, 5, 6, 7)] if len(hdr) >= 8 else hdr
+    # len, mod, crc16 (4), fec0 rs_m8 (2), fec1 conv_v27 (1), dmrs, c2, user
+    want_hdr = [str(bits), str(MOD_SCHEME_CODES[mod]), "4", "2", "1", str(g.DMRS_CODE[dmrs]), "0", user.hex()]
+    got_hdr = hdr[:8]
     ok_hdr = got_hdr == want_hdr
     ok_py = py_bytes is not None and vals == py_bytes
     ok_sent = vals == sent
     ok_stat = status.get("OVF") == [0] and status.get("FD", [1])[0] == 0 and status.get("BD", [1])[0] == 0
+    # frame status: crc16 ok and every RS codeword decoded, as Python's
+    py_crc = bool(np.asarray(res.get("crc_valid", [False])).ravel()[0]) if res.get("frame_found") else False
+    st = status.get("ST", [0, 0])
+    ok_st = st == [int(py_crc), 1] if py_crc else st[0] == 0 or st[1] == 0
     b1 = status.get("FD", [0, -1])[1]
     ok_b1 = cps != 2.5 or b1 <= B1_SIZE - B1_MARGIN   # budget is set at 40 Msps (C = 2.5)
     llr_msg, ok_llr = "llr: no python soft values", False
@@ -183,38 +188,42 @@ def one(idx, bits, mod, cfo=0.0, snr=None, cps=1.0, bd_mhz=125.0, root=None):
                 q.extend(t[5:5 + t[4]])
         soft = np.clip(np.rint(128 - 127 * np.array(q) / 7), 0, 255).astype(np.uint8)[None, :]
         soft = np.asarray(o._apply_interleaver2(soft, encode=False, block=216 * bps))
-        enc = (bits + 6) * 2
-        dec = np.asarray(o.packetizer.decode(np.zeros((1, enc), np.uint8), soft=soft[:, :enc])["bits"]).ravel()[:bits]
-        ok_bd = [int(x) for x in np.packbits(dec.astype(np.uint8))] == vals
+        enc = (g.coded_bytes(bits) * 8 + 6) * 2
+        try:
+            dec = np.asarray(o.packetizer.decode(np.zeros((1, enc), np.uint8), soft=soft[:, :enc])["bits"]).ravel()[:bits]
+            ok_bd = [int(x) for x in np.packbits(dec.astype(np.uint8))] == vals
+        except ValueError:          # an RS codeword Python cannot decode: RTL must flag it
+            ok_bd = status.get("ST", [1, 1])[1] == 0
     clean = not cfo and snr is None
     # bytes == Python gated at SNR >= 20 dB, for the same front-end reason
     # as the soft values (one()'s ok_llr comment): below that a 2-5 sample
     # FFT-window difference changes the soft values and so can change bytes.
     low = snr is not None and snr < 20.0
     ok = (ok_hdr and ok_bd and (ok_py or low) and ok_stat and ok_llr and ok_b1
-          and (ok_sent or not clean))
+          and (ok_st or low) and (ok_sent or not clean))
     nerr = sum(a != b for a, b in zip(vals, sent)) + abs(len(vals) - len(sent))
     if ok:
         shutil.rmtree(os.path.join(d, "obj"), ignore_errors=True)
     return ok, (f"hdr={'ok' if ok_hdr else got_hdr} bytes {len(vals)}/{len(sent)} "
-                f"vs_python={'=' if ok_py else '!='} bd_exact={ok_bd} {llr_msg} vs_sent_err={nerr} "
+                f"vs_python={'=' if ok_py else '!='} bd_exact={ok_bd} crc/rs={st} {llr_msg} vs_sent_err={nerr} "
                 f"B1hwm={b1}{'' if ok_b1 else ' OVER'} status={status}")
 
 
-DEFAULT = [  # bits, mod, cfo, snr, cps
-    (64, "qpsk", 0.0, None, 1.0),
-    (2000, "qam16", 0.0, None, 1.0),
-    (16384, "qam64", 0.0, None, 1.0),
-    (8000, "qpsk", 0.0, None, 1.0),
-    (24000, "qam16", 0.0, None, 2.5),
-    (16384, "qam64", 0.003, 30.0, 1.0),
-    (8000, "qam16", -0.002, 25.0, 2.5),
-    (4000, "qpsk", 0.001, 15.0, 10.0),
-    (30000, "qam64", 0.0, 35.0, 2.5),
-    (512, "qam64", 0.0, None, 5.0),
-    (8000, "qam16", 0.0, 12.0, 1.0),
-    (8000, "qpsk", 0.001, 6.0, 2.5),
-    (16384, "qam64", 0.0, 20.0, 20.0),
+DEFAULT = [  # bits, mod, dmrs, cfo, snr, cps
+    (64, "qpsk", 0, 0.0, None, 1.0),
+    (2000, "qam16", 16, 0.0, None, 1.0),
+    (16384, "qam64", 16, 0.0, None, 1.0),
+    (8000, "qpsk", 32, 0.0, None, 1.0),
+    (24000, "qam16", 64, 0.0, None, 2.5),
+    (16384, "qam64", 16, 0.003, 30.0, 1.0),
+    (8000, "qam16", 16, -0.002, 25.0, 2.5),
+    (4000, "qpsk", 16, 0.001, 15.0, 10.0),
+    (30000, "qam64", 32, 0.0, 35.0, 2.5),
+    (512, "qam64", 0, 0.0, None, 5.0),
+    (8000, "qam16", 16, 0.0, 12.0, 1.0),
+    (8000, "qpsk", 16, 0.001, 6.0, 2.5),
+    (16384, "qam64", 16, 0.0, 20.0, 20.0),
+    (60000, "qam64", 64, 0.0, None, 2.5),
 ]
 
 
@@ -228,13 +237,13 @@ def main():
     os.makedirs(root)
     from concurrent.futures import ProcessPoolExecutor
     with ProcessPoolExecutor(a.jobs) as ex:
-        futs = [ex.submit(one, i, c[0], c[1], cfo=c[2], snr=c[3], cps=c[4], root=root)
+        futs = [ex.submit(one, i, c[0], c[1], c[2], cfo=c[3], snr=c[4], cps=c[5], root=root)
                 for i, c in enumerate(cases)]
         res = [f.result() for f in futs]
     npass = 0
     for c, (ok, msg) in zip(cases, res):
         npass += ok
-        print(f"{'PASS' if ok else 'FAIL'} {c[0]:>6} {c[1]:6s} cfo={c[2]:<6} snr={c[3]} C={c[4]}: {msg}")
+        print(f"{'PASS' if ok else 'FAIL'} {c[0]:>6} {c[1]:6s} dmrs={c[2]:<2} cfo={c[3]:<6} snr={c[4]} C={c[5]}: {msg}")
     json.dump(dict(ref=REF, cases=[list(map(str, c)) for c in cases], passed=[r[0] for r in res]),
               open(os.path.join(root, "results.json"), "w"), indent=1)
     print(f"{npass}/{len(cases)} v3 RX cases passed; {os.path.relpath(root, HERE)}")

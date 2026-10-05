@@ -1,17 +1,18 @@
 {
  "bits": 16384,
  "modem": "qam64",
+ "dmrs": 32,
  "cfo": 0.0,
  "evm": 0.12,
  "snr": null,
  "seed": 0,
  "cps": 1.0,
- "nsamp": 9008,
- "cfg_encoded_bits": 32780,
- "cfg_di_units": 2048,
- "cfg_di_rows": 46,
- "cfg_di_cols": 45,
+ "nsamp": 10160,
+ "cfg_encoded_bits": 37932,
+ "cfg_di_units": 2370,
+ "cfg_di_rows": 49,
+ "cfg_di_cols": 49,
  "python_ref": "acb8434",
  "rtl_matches_python": true,
- "measured_evm": 0.1074410155415535
+ "measured_evm": 0.1045907661318779
 }

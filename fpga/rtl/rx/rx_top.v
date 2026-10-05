@@ -90,22 +90,8 @@ module rx_top #(
     input  wire                       rst,
     input  wire                       clk_bd,   // bit domain (125 MHz target), asynchronous to clk
 
-    // ---- HOST-SUPPLIED FRAME GEOMETRY --------------------------------
-    // The header carries payload_len_bits, which is the INFORMATION
-    // length. What is actually on the air is the ENCODED length, and
-    // deriving it needs the rs_m8 + conv_v27 geometry (RS parity per
-    // codeword, rate 1/2, K=7 tail) -- arithmetic that belongs with the
-    // FEC, and the FEC lives on the host (rundown.md section 2).
-    //
-    // So the host supplies it, along with the deinterleaver's grid. The
-    // host already owns both: it configures the link and it runs RS.
-    // Computing these in fabric instead is a real open item, not a
-    // detail -- a receiver that must decode a peer's arbitrary FEC
-    // choice from the header alone cannot ask the host first.
-    input  wire [15:0]                cfg_encoded_bits,
-    input  wire [12:0]                cfg_di_units,
-    input  wire [12:0]                cfg_di_rows,
-    input  wire [12:0]                cfg_di_cols,
+    // Payload geometry (coded length, deinterleaver grid, RS codewords) is
+    // computed in rx_bit_domain from the decoded header (H8): no host input.
 
     input  wire signed [SAMPLE_W-1:0] in_i,
     input  wire signed [SAMPLE_W-1:0] in_q,
@@ -123,8 +109,14 @@ module rx_top #(
     output wire [47:0]                user_data,
 
     // Deinterleaved payload bytes -> host (RS + CRC happen there).
+    // Decoded payload bytes -> host (RS-corrected, crc key stripped), then
+    // one status pulse per frame: crc16 ok, every RS codeword decoded.
     output wire [7:0]                 out_unit,
     output wire                       out_unit_valid,
+    output wire                       out_unit_last,
+    output wire                       out_status,
+    output wire                       out_crc_ok,
+    output wire                       out_rs_ok,
     output wire                       frame_done,
     // Sticky. High means coded bits were dropped and the output is
     // garbage -- check it before trusting a decode.
@@ -134,7 +126,7 @@ module rx_top #(
     // the frame): {cfg_unsupported, hdr_no_train, fseq_collision,
     //              seq_err, b2_overflow, b1_overflow}
     output wire [5:0]                 fd_err,
-    output wire [11:0]                fd_b1_hwm,    // B1 high-water, of 1280
+    output wire [11:0]                fd_b1_hwm,    // B1 high-water, of 2048
     output wire [9:0]                 fd_b2_hwm,    // B2 high-water, of 512
     // Bit-domain status: {seq_err, unit_collision}; coded-bit FIFO high-water
     output wire [1:0]                 bd_err,
@@ -300,15 +292,14 @@ module rx_top #(
         .in_stype(bd_in_stype), .in_fseq(bd_in_fseq),
         .in_sym_start(bd_in_ss), .in_sym_end(bd_in_se),
         .in_frame_start(bd_in_fs), .in_frame_end(bd_in_fe),
-        .cfg_encoded_bits(cfg_encoded_bits), .cfg_di_units(cfg_di_units),
-        .cfg_di_rows(cfg_di_rows), .cfg_di_cols(cfg_di_cols),
         .cfg_valid(bd_cfg_valid), .cfg_err(bd_cfg_err), .cfg_fseq(bd_cfg_fseq),
         .cfg_mod(bd_cfg_mod), .cfg_body_syms(bd_cfg_body),
         .cfg_c2_syms(bd_cfg_c2), .cfg_dmrs_period(bd_cfg_dmrs),
         .hdr_payload_len_bits(payload_len_bits), .hdr_mod_scheme(mod_scheme),
         .hdr_fec0(fec0_code), .hdr_fec1(fec1_code), .hdr_crc(crc_code),
         .hdr_c2_len_bytes(c2_len_bytes), .hdr_user(user_data),
-        .out_valid(out_unit_valid), .out_byte(out_unit), .out_last(),
+        .out_valid(out_unit_valid), .out_byte(out_unit), .out_last(out_unit_last),
+        .out_status(out_status), .out_crc_ok(out_crc_ok), .out_rs_ok(out_rs_ok),
         .out_fseq(), .frame_done(frame_done),
         .st_cb_overflow(fifo_overflow), .st_unit_collision(bd_err[0]),
         .st_seq_err(bd_err[1]), .st_cb_hwm(bd_cb_hwm));

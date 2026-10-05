@@ -77,7 +77,7 @@ module rx_freq_domain #(
     parameter integer SHIFT_FFT_TO_CE = 3,
     parameter integer SHIFT_FFT_TO_EQ = 3,
     parameter integer LLR_W           = 1,     // 1 = hard demapper, 4 = soft (demapper_soft); rx_top sets 4
-    parameter integer BODY_BUF_SYMS   = 5,     // B1 = BODY_BUF_SYMS x FFT_SIZE bins
+    parameter integer BODY_BUF_SYMS   = 8,     // B1 = BODY_BUF_SYMS x FFT_SIZE bins (2,048)
     parameter integer B2_DEPTH        = 512    // step-3 test depth
 )(
     input  wire                     clk,
@@ -100,7 +100,7 @@ module rx_freq_domain #(
     input  wire [2:0]               cfg_mod,       // header mod_scheme code
     input  wire [7:0]               cfg_body_syms,
     input  wire [7:0]               cfg_c2_syms,   // must be 0 until C2 exists
-    input  wire [1:0]               cfg_dmrs_period, // must be 0 until DMRS exists
+    input  wire [1:0]               cfg_dmrs_period, // header dmrs_period code (0 off, 1/2/3 = 16/32/64)
 
     // ---- FD -> BIT: one LLR group (one subcarrier) per transfer ----
     output wire                     out_valid,
@@ -154,6 +154,7 @@ module rx_freq_domain #(
     reg        t_hdr  [0:3];     // this frame's header has left (into B2)
     reg  [7:0] t_body [0:3];
     reg  [1:0] t_dm   [0:3];     // demapper scheme for its DATA
+    reg  [1:0] t_dmrs [0:3];     // dmrs_period code
 
     // header mod_scheme code -> demapper code (bpsk0 qpsk1 qam16_2 qam64_3
     // -> qpsk0 qam16_1 qam64_2); payload BPSK falls back to QPSK, exactly
@@ -171,7 +172,7 @@ module rx_freq_domain #(
             st_cfg_unsupported <= 1'b0;
             for (k = 0; k < 4; k = k + 1) begin
                 t_ok[k] <= 1'b0; t_bad[k] <= 1'b0; t_hdr[k] <= 1'b0;
-                t_body[k] <= 8'd0; t_dm[k] <= DMQ;
+                t_body[k] <= 8'd0; t_dm[k] <= DMQ; t_dmrs[k] <= 2'd0;
             end
         end else begin
             cfg_valid_q <= cfg_valid; cfg_err_q <= cfg_err; cfg_fseq_q <= cfg_fseq;
@@ -184,7 +185,8 @@ module rx_freq_domain #(
                 t_ok[cfg_fseq]   <= 1'b1;
                 t_body[cfg_fseq] <= cfg_body_syms;
                 t_dm[cfg_fseq]   <= cfg_dm;
-                if (cfg_c2_syms != 8'd0 || cfg_dmrs_period != 2'd0)
+                t_dmrs[cfg_fseq] <= cfg_dmrs_period;
+                if (cfg_c2_syms != 8'd0)
                     st_cfg_unsupported <= 1'b1;
             end
             if (err_evt) t_bad[cfg_fseq] <= 1'b1;
@@ -233,11 +235,35 @@ module rx_freq_domain #(
     wire       body_go   = t_bad[h1_fq] || (t_ok[h1_fq] && t_hdr[h1_fq] && scale_go);
     wire       hdr_go    = h_done && (h_fseq == h1_fq);
 
-    assign b1_pop = b1_hv && (is_train || (is_hdr && hdr_go) || (is_body && body_go));
+    // ---- body classifier: DATA / DMRS (spectracuda framing/dmrs.py) ----
+    // A DMRS follows every `interval` data symbols; the trailing one is
+    // suppressed (cfg_body_syms = data + DMRS simply doesn't include it).
+    // Body ordinal j is DMRS iff j mod (interval+1) == interval, kept as a
+    // counter (seg_pos) since B1 releases a frame's body in order: restarts
+    // on the frame's TRAIN, steps on each body symbol's last bin.
+    reg  [6:0] seg_pos;
+    wire [6:0] seg_last = (t_dmrs[h1_fq] == 2'd1) ? 7'd16 :
+                          (t_dmrs[h1_fq] == 2'd2) ? 7'd32 : 7'd64;
+    wire       h1_dmrs  = is_body && t_dmrs[h1_fq] != 2'd0 && seg_pos == seg_last;
+    // The data symbol after a DMRS is equalized against the REFRESHED H, so
+    // it waits in B1 until that estimate is complete. Every earlier data
+    // item has already read H on entering the equalizers, so one H bank is
+    // enough.
+    reg        dmrs_pend;
+    wire       dmrs_wait = dmrs_pend && is_body && !h1_dmrs && !t_bad[h1_fq];
+
+    assign b1_pop = b1_hv && (is_train || (is_hdr && hdr_go) ||
+                              (is_body && body_go && !dmrs_wait));
+    always @(posedge clk) begin
+        if (rst) seg_pos <= 7'd0;
+        else if (b1_pop && is_train) seg_pos <= 7'd0;
+        else if (b1_pop && is_body && h1_bin == 8'd255)
+            seg_pos <= (seg_pos == seg_last) ? 7'd0 : seg_pos + 7'd1;
+    end
 
     wire       body_fwd  = !t_bad[h1_fq] && (body_j < t_body[h1_fq]);
     wire       s_valid   = b1_pop && (is_train || is_hdr || body_fwd);
-    wire [2:0] s_stype   = is_body ? ST_DATA : h1_st;          // classifier: BODY -> DATA
+    wire [2:0] s_stype   = is_body ? (h1_dmrs ? ST_DMRS : ST_DATA) : h1_st;
     wire [1:0] s_dm      = is_body ? t_dm[h1_fq] : DMB;
     wire       s_lastb   = is_body && (body_j == t_body[h1_fq] - 8'd1);
 
@@ -284,7 +310,8 @@ module rx_freq_domain #(
     // =================================================================
     // Channel estimate (TRAIN) -> H store, addressed by sc
     // =================================================================
-    wire ce_in = known_valid && (g_st == ST_TRAIN);
+    // TRAIN and DMRS (the training symbol re-sent) take the same LS path
+    wire ce_in = known_valid && (g_st == ST_TRAIN || g_st == ST_DMRS);
     reg  [1:0] ce_fseq;      // frame whose training is in the estimator
 
     wire signed [EQ_W-1:0] ch_re, ch_im;
@@ -327,8 +354,10 @@ module rx_freq_domain #(
     // the last write is the last bin.
     always @(posedge clk) begin
         if (rst) begin
-            ce_fseq <= 2'd0; h_done <= 1'b0; h_fseq <= 2'd0;
+            ce_fseq <= 2'd0; h_done <= 1'b0; h_fseq <= 2'd0; dmrs_pend <= 1'b0;
         end else begin
+            if (s_valid && s_stype == ST_DMRS) dmrs_pend <= 1'b1;
+            else if ((hd_valid || hp_valid) && h_last_q) dmrs_pend <= 1'b0;
             // A new training symbol starts a new estimate: whatever H held
             // is no longer complete for anyone. (Not relying on fseq alone:
             // fseq values repeat every 4 frames.)

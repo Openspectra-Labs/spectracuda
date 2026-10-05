@@ -30,7 +30,29 @@ flow is retired from the RX/TX harnesses.
   loopback 5/5, frame_v3 13/13 (bit domain exact on its own inputs at
   every SNR), fixtures 7/7, rate matrix 0 failures, FD 87/87, BD 44/44.
   At 12 dB the window offset above costs 4 bytes vs Python.
-- Next: step 2 DMRS.
+- Steps 2 + 3 (DMRS; payload crc16 + RS(255,223) in fabric), v1 chain
+  `bytes -> crc16 -> RS -> block bytes -> conv_v27 -> pad -> IL2`, DMRS
+  every 16/32/64 data symbols (per-frame header code). Verilator only:
+  - TX: crc16 + RS encoder on the capture side (coded frame written to the
+    packet bank, 32-clock parity insert per block), DMRS tokens; TX FD sends
+    the training grid for them. TX bit 46/46, TX top sample-exact on 8
+    frames (to 60,000 bits) + Python RX recovers all 8.
+  - RX: FD classifies DMRS, re-estimates H from it (LS path of the training
+    symbol), next data symbol waits for the new H. BD: geometry from the
+    header (H8 done, host geometry inputs removed), `rs_dec.v` (syndromes,
+    BM, Chien, Forney; 3 codeword buffers, ~1 codeword per 255-350
+    clocks), crc16 check; host gets payload bytes + per-frame crc_ok/rs_ok.
+    RX accepts only this profile (crc16, rs_m8, conv_v27); other header
+    codes -> cfg_err.
+  - `rs_dec` 285 codewords vs Python (101 uncorrectable): 0 wrong;
+    frame_v3 14/14 (incl. 6/12 dB, now 0 byte errors after RS);
+    TX->RX loopback 7/7 at 40 Msps (60,000-bit 64-QAM, DMRS 64).
+  - B1 raised 5 -> 8 symbols (2,048): header geometry adds ~400 clocks
+    before config, and at the C = 1 stress B1 reached 1,281 of 1,280.
+  - C = 1 stress cannot carry frames over ~16 kbit (64-QAM at C = 1 brings
+    4.5 coded bits/clock, the Viterbi takes ~2): such frames run at C >= 2.5.
+- Next: Vivado run (resource + timing of header decoder, IL2, DMRS, RS);
+  then step 4 (lower MAC on RISC-V).
 
 ## 1. Where we are
 

@@ -19,7 +19,9 @@ RTL = HERE
 sys.path.insert(0, str(HERE / "sim"))
 import run_frame as rf  # RX sources, guard length, rx_top_tb include convention
 
-CASES = [(64, "qpsk"), (2000, "qam16"), (16384, "qam64"), (512, "qam64"), (8, "qpsk")]
+CASES = [(64, "qpsk", 0), (2000, "qam16", 16), (16384, "qam64", 32), (512, "qam64", 0),
+         (8, "qpsk", 0), (60000, "qam64", 64), (30000, "qam16", 16)]
+DMRS_CODE = {0: 0, 16: 1, 32: 2, 64: 3}
 CODE = {"qpsk": 1, "qam16": 2, "qam64": 3}
 USER = "0123456789ab"        # six header user bytes (v3)
 
@@ -30,7 +32,7 @@ build.mkdir(parents=True)
 tx_src = [str(p.relative_to(HERE)) for p in sorted((HERE / "rtl" / "tx").glob("*.v"))] + \
          ["tb/tx/tx_xfft_256_model.v", "tb/tx/tx_top_tb.v"]
 p = subprocess.run(["verilator", "--binary", "--timing", "--top-module", "tx_top_tb",
-                    "--Mdir", str(build / "txobj"), "-o", "tx_top_tb"] + tx_src,
+                    "-Irtl/common", "-Irtl/generated", "--Mdir", str(build / "txobj"), "-o", "tx_top_tb"] + tx_src,
                    cwd=HERE, capture_output=True, text=True)
 if p.returncode:
     (build / "tx_compile.log").write_text(p.stdout + p.stderr)
@@ -41,14 +43,14 @@ inc = '`include "build/rxtop_tb_params.vh"'
 assert inc in rx_tb_src
 
 
-def one(idx, bits, mod):
+def one(idx, bits, mod, dm):
     d = build / f"case{idx}"
     d.mkdir()
     payload = np.random.default_rng(1000 + idx).integers(0, 256, bits // 8)
-    (d / "input.txt").write_text(f"{bits} {CODE[mod]} {USER} {idx % 4} {len(payload)}\n" +
+    (d / "input.txt").write_text(f"{bits} {CODE[mod]} {USER} {idx % 4} {len(payload)} {DMRS_CODE[dm]}\n" +
                                  "".join(f"{int(b)}\n" for b in payload))
     r = subprocess.run([str(build / "txobj/tx_top_tb"), f"+input={d/'input.txt'}", f"+dump={d/'tx_iq.txt'}"],
-                       cwd=HERE, capture_output=True, text=True, timeout=120)
+                       cwd=HERE, capture_output=True, text=True, timeout=900)
     (d / "tx.log").write_text(r.stdout + r.stderr)
     if r.returncode or "PASS frames=1" not in r.stdout:
         return False, "TX sim failed"
@@ -64,8 +66,8 @@ def one(idx, bits, mod):
     params.write_text(
         f'`define RXT_STIM_PATH "{d/"stim.hex"}"\n`define RXT_HDR_PATH "{d/"hdr.txt"}"\n'
         f'`define RXT_UNIT_PATH "{d/"units.txt"}"\n`define RXT_NSAMP {len(stim)}\n'
-        f"`define RXT_CPS_NUM 1\n`define RXT_CPS_DEN 1\n`define RXT_BD_HALF_PS 4000\n"
-        f"`define RXT_DRAIN 200000\n`define RXT_ENC_BITS {(bits + 6) * 2}\n"
+        f"`define RXT_CPS_NUM 5\n`define RXT_CPS_DEN 2\n`define RXT_BD_HALF_PS 4000\n"   # 40 Msps
+        f"`define RXT_DRAIN 600000\n`define RXT_ENC_BITS {(bits + 6) * 2}\n"
         f"`define RXT_DI_UNITS {units}\n`define RXT_DI_ROWS {rows}\n`define RXT_DI_COLS {cols}\n")
     (d / "rx_top_tb.v").write_text(rx_tb_src.replace(inc, f'`include "{params}"'))
     r = subprocess.run(["verilator", "--binary", "--timing", "-Wno-WIDTHEXPAND", "-Wno-WIDTHTRUNC",
@@ -84,23 +86,23 @@ def one(idx, bits, mod):
         t = line.split()
         if not t:
             continue
-        if t[0] in ("OVF", "FD", "BD"):
+        if t[0] in ("OVF", "FD", "BD", "ST"):
             status[t[0]] = [int(x) for x in t[1:]]
         else:
             vals.append(int(t[0]))
     ok_hdr = len(hdr) >= 2 and hdr[0] == bits and hdr[1] == CODE[mod] and user_rx == USER
     ok_bytes = vals == [int(b) for b in payload]
     ok_stat = status.get("OVF") == [0] and status.get("FD", [1])[0] == 0 and status.get("BD", [1])[0] == 0
-    ok = ok_hdr and ok_bytes and ok_stat
+    ok = ok_hdr and ok_bytes and ok_stat and status.get("ST") == [1, 1]
     return ok, (f"{len(iq)} samples, hdr={hdr[:2]} bytes {len(vals)}/{len(payload)} "
                 f"{'exact' if ok_bytes else 'MISMATCH'} status={status}")
 
 
 results = {}
-for idx, (bits, mod) in enumerate(CASES):
-    ok, msg = one(idx, bits, mod)
-    results[f"{bits}_{mod}"] = ok
-    print(f"{'PASS' if ok else 'FAIL'} {bits:>6} bits {mod:6s} {msg}")
+for idx, (bits, mod, dm) in enumerate(CASES):
+    ok, msg = one(idx, bits, mod, dm)
+    results[f"{bits}_{mod}_d{dm}"] = ok
+    print(f"{'PASS' if ok else 'FAIL'} {bits:>6} bits {mod:6s} dmrs={dm:<2} {msg}")
 (build / "results.json").write_text(json.dumps(results, indent=2) + "\n")
 print(f"{sum(results.values())}/{len(results)} loopback cases passed; {build.relative_to(HERE)}")
 raise SystemExit(0 if all(results.values()) else 1)

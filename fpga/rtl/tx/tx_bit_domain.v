@@ -1,6 +1,15 @@
-// TX bit domain, v3 profile at step 1b (fpga/sim/golden_ref_v3.py): host
-// bytes -> block interleave -> conv_v27 -> pad -> interleaver2 (block, per
-// symbol); no DMRS yet. clk_bit is 125 MHz. rst is synchronous. Payload CRC/RS
+// TX bit domain, v1 chain (fpga/sim/golden_ref_v3.py): host payload bytes
+// -> crc16 -> RS(255,223) -> block (byte) interleave -> conv_v27 -> pad ->
+// interleaver2 (block, per symbol), with a DMRS token after every
+// `interval` data symbols (16/32/64, none after the last).
+//
+// CAPTURE writes the RS-CODED frame into the packet bank as the payload
+// arrives: each byte goes to memory, the payload crc16 and the RS encoder
+// (systematic LFSR, 32 parity registers). After every 223 message bytes the
+// 32 parity bytes are written (in_ready low for 32 clocks); after the last
+// payload byte the 2 crc key bytes follow (MSB first), then the shortened
+// last block's parity. "Shortened" = implicit leading zeros, which leave a
+// zero-state LFSR unchanged, so it is just a block with fewer bytes. clk_bit is 125 MHz. rst is synchronous. Payload CRC/RS
 // remain host-side for now. T1 bits[0] is FIRST.
 //
 // Frame on T1:   TRAIN token (sym 0, n=0)
@@ -22,7 +31,7 @@
 // per clock and only waits on out_ready when a full group is to be issued.
 `timescale 1ns/1ps
 module tx_bit_domain #(
-    parameter integer MAX_BYTES = 4095,
+    parameter integer MAX_BYTES = 8191,     // payload bytes (16-bit length field)
     parameter H3_MASK_FILE = "rtl/generated/header3_mask.mem",
     parameter H3_SEL_FILE  = "rtl/generated/header3_sel.mem",
     parameter H3_FILL_FILE = "rtl/generated/header3_fill.mem",
@@ -33,6 +42,7 @@ module tx_bit_domain #(
     output wire cfg_ready,
     input wire [15:0] cfg_payload_bits,
     input wire [2:0] cfg_mod,      // header codes: QPSK=1,16QAM=2,64QAM=3
+    input wire [1:0] cfg_dmrs,     // header dmrs_period code: 0 off, 1/2/3 = every 16/32/64
     input wire [47:0] cfg_user,    // six user bytes, byte 0 in [47:40]
     input wire [1:0] cfg_fseq,
     input wire in_valid,
@@ -50,11 +60,15 @@ module tx_bit_domain #(
     output reg frame_done,
     output reg st_error
 );
-    localparam AW=$clog2(MAX_BYTES);
+    // coded bytes per frame <= 36*255 + 197 = 9377 for 8191 payload bytes
+    localparam AW=14;
     // capture side
-    localparam C_IDLE=0, C_RECV=1, C_SQRT=2, C_COLS=3, C_COUNT=4, C_CRC=5, C_CONV=6;
+    localparam C_IDLE=0, C_RECV=1, C_SQRT=2, C_COLS=3, C_COUNT=4, C_CRC=5, C_CONV=6,
+               C_KEY=7, C_PAR=8, C_SLOTS=9;
     // emit side
-    localparam E_IDLE=0, E_TRAIN=1, E_HEADER=2, E_DATA=3, E_FINISH=5;
+    localparam E_IDLE=0, E_TRAIN=1, E_HEADER=2, E_DATA=3, E_DMRS=4, E_FINISH=5;
+    `include "gf256.vh"
+    `include "rs_params.vh"
 
     (* ram_style="block" *) reg [7:0] packet [0:(2<<AW)-1];
     reg [0:0] h3_mask [0:267], h3_sel [0:431], h3_fill [0:163];
@@ -70,17 +84,25 @@ module tx_bit_domain #(
     reg        dvalid [0:1];
     reg [267:0] d_hwire [0:1];       // coded, unscrambled header; bit k = k-th wire bit
     reg [2:0]  d_bps [0:1];
-    reg [1:0]  d_frame [0:1];
-    reg [12:0] d_units [0:1], d_rows [0:1], d_cols [0:1];
+    reg [1:0]  d_frame [0:1], d_dmrs [0:1];
+    reg [13:0] d_units [0:1], d_rows [0:1], d_cols [0:1];
     reg [17:0] d_encoded [0:1];
     reg [7:0]  d_body [0:1];
 
     // ---- capture side ----
-    reg [2:0]  cstate;
+    reg [3:0]  cstate, c_after;      // c_after: where C_PAR returns
     reg        cbank;
-    reg [12:0] c_units, received, c_rows, c_cols, col_acc;
+    reg [12:0] c_pbytes, received;   // payload bytes expected / received
+    reg [13:0] c_units, c_rows, c_cols, col_acc;   // c_units = coded bytes written
+    reg [1:0]  c_dmrs;
+    reg [7:0]  c_bc;                 // bytes in the current RS block
+    reg [4:0]  c_pidx;               // parity byte being written
+    reg        c_kidx;               // crc key byte
+    reg [31:0] c_pcrc;               // payload crc16 register
+    reg [7:0]  rpar [0:31];          // RS parity registers, rpar[0] = next out
     reg [25:0] square;
     reg [17:0] c_encoded, sym_acc;
+    reg [7:0]  c_ndmrs;
     reg [2:0]  c_bps;
     reg [7:0]  c_body;
     reg [111:0] c_info;
@@ -90,14 +112,34 @@ module tx_bit_domain #(
     reg [127:0] c_cbits;             // info || crc16, consumed MSB-first
     reg [5:0]  c_cst;
     reg [267:0] c_wire;
-    wire [17:0] enc_request = ({2'b0,cfg_payload_bits}+18'd6)<<1;
     wire [2:0] request_bps = {cfg_mod[1:0],1'b0};
-    wire [17:0] capacity = 18'd27648 * {15'd0,request_bps};
+    // capacity (data + DMRS <= MAX_PAYLOAD_SYMBOLS = 128) is checked once the
+    // coded size is known (C_SLOTS); a frame over it is dropped with st_error
+    // before anything RF-visible
     wire legal = cfg_payload_bits != 0 && cfg_payload_bits[2:0]==0 &&
-        32'(cfg_payload_bits[15:3])<=MAX_BYTES && cfg_mod>=1 && cfg_mod<=3 &&
-        enc_request<=18'd65535 && enc_request<=capacity;
+        cfg_mod>=1 && cfg_mod<=3;      // 16-bit length field: <= 8191 bytes = MAX_BYTES
     assign cfg_ready = !rst && cstate==C_IDLE && !dvalid[cbank];
     assign in_ready = !rst && cstate==C_RECV;
+
+    // ---- coded-frame byte path: memory + RS LFSR (+ payload crc in C_RECV) ----
+    wire        in_ok   = cstate==C_RECV && in_valid && in_last==(received==c_pbytes-1);
+    wire [15:0] c_key   = ~c_pcrc[15:0];
+    wire        rs_push = in_ok || cstate==C_KEY;          // message byte into RS
+    wire [7:0]  rs_byte = cstate==C_KEY ? (c_kidx ? c_key[7:0] : c_key[15:8]) : in_byte;
+    wire        wr_en   = rs_push || cstate==C_PAR;
+    wire [7:0]  wr_byte = cstate==C_PAR ? rpar[0] : rs_byte;
+    wire [7:0]  rs_fb   = rs_byte ^ rpar[0];
+    integer ri;
+    always @(posedge clk_bit) begin
+        if (rst) for (ri = 0; ri < 32; ri = ri + 1) rpar[ri] <= 8'd0;
+        else if (rs_push) begin
+            for (ri = 0; ri < 31; ri = ri + 1) rpar[ri] <= rpar[ri+1] ^ gf_mul(rs_fb, rs_gen(ri+1));
+            rpar[31] <= gf_mul(rs_fb, rs_gen(32));
+        end else if (cstate==C_PAR) begin
+            for (ri = 0; ri < 31; ri = ri + 1) rpar[ri] <= rpar[ri+1];
+            rpar[31] <= 8'd0;                 // all zero again after 32 shifts
+        end
+    end
 
     function [31:0] crc_byte(input [31:0] c_in, input [7:0] d);
         integer i; reg [31:0] c;
@@ -116,7 +158,8 @@ module tx_bit_domain #(
     reg [267:0] hwire;
     reg [2:0]  bps;
     reg [1:0]  frame;
-    reg [12:0] units, rows, cols;
+    reg [13:0] units, rows, cols;
+    reg [1:0]  dmrs;
     reg [17:0] encoded;
     reg [7:0]  body_syms, sc, sym, dsym;   // group in symbol, sym_idx, data symbols sent
     reg [8:0]  hs, hdr_content;            // header slot 0..431, wire bit
@@ -127,7 +170,7 @@ module tx_bit_domain #(
     // into a ping-pong pair of symbol buffers (pairs of coded bits, symbol
     // order); stalls only when both buffers are full.
     reg        enc_on, nxt_ok, fetching, ebk, byte_q_ok;
-    reg [12:0] r, c, row_base, fetched, byte_count;
+    reg [13:0] r, c, row_base, fetched, byte_count;
     reg [7:0]  byte_rd, byte_q, esym;
     reg [2:0]  bit_idx;
     reg [5:0]  conv_state;
@@ -135,7 +178,7 @@ module tx_bit_domain #(
     reg [10:0] filler_idx;
     reg [9:0]  waddr;                      // pair index within the symbol
     reg        bfull [0:1];
-    wire [12:0] address = row_base+c;
+    wire [13:0] address = row_base+c;
     wire source_bit = byte_count < units ? byte_q[7-bit_idx] : 1'b0;
     wire [6:0] trellis = {conv_state,source_bit};
     wire first_code = ^(trellis & 7'o171);
@@ -190,11 +233,14 @@ module tx_bit_domain #(
     wire emit_group = fill_count+2==bps;
     wire rd_step = estate==E_DATA && bfull[rbk] && (!emit_group || advance);
     wire last_data = dsym==body_syms-1;
+    // DMRS after data symbol dsym+1 (1-based) when it is a multiple of the
+    // interval and not the last one (trailing DMRS suppressed)
+    wire [7:0] dn = dsym + 8'd1;
+    wire dmrs_after = dmrs==1 ? dn[3:0]==0 : (dmrs==2 ? dn[4:0]==0 : (dmrs==3 ? dn[5:0]==0 : 1'b0));
 
     // capture-side memory write
     always @(posedge clk_bit)
-        if (cstate==C_RECV && in_valid && !rst && in_last==(received==c_units-1))
-            packet[{cbank,received[AW-1:0]}] <= in_byte;
+        if (wr_en && !rst) packet[{cbank,c_units[AW-1:0]}] <= wr_byte;
     // emit-side memory read (registered: byte_rd valid together with nxt_ok)
     wire fetch = fetching && !nxt_ok && address<units;
     always @(posedge clk_bit)
@@ -210,6 +256,8 @@ module tx_bit_domain #(
             received<=0; c_units<=0; c_rows<=0; c_cols<=0; col_acc<=0; square<=0;
             c_encoded<=0; sym_acc<=0; c_bps<=0; c_body<=0;
             c_info<=0; c_crc<=0; c_byte<=0; c_step<=0; c_cbits<=0; c_cst<=0; c_wire<=0;
+            c_after<=C_IDLE; c_pbytes<=0; c_dmrs<=0; c_bc<=0; c_pidx<=0; c_kidx<=0;
+            c_pcrc<=0; c_ndmrs<=0; dmrs<=0;
             hwire<=0; hs<=0; bps<=0; frame<=0; units<=0; rows<=0; cols<=0;
             produced<=0; encoded<=0; body_syms<=0; sc<=0; sym<=0; dsym<=0; byte_q<=0;
             hdr_content<=0; hdr_filler<=0; bit_idx<=0; fill_count<=0;
@@ -227,34 +275,68 @@ module tx_bit_domain #(
                 if (!legal) st_error<=1;
                 else begin
                     d_frame[cbank]<=cfg_fseq; c_bps<=request_bps; d_bps[cbank]<=request_bps;
-                    c_units<=cfg_payload_bits[15:3]; received<=0;
-                    c_encoded<=enc_request;
-                    // v3: version 3, length, mod, crc none(1)|fec0 none(0),
-                    // dmrs off(0)|fec1 conv_v27(1), c2_len 0, six user bytes
-                    c_info<={8'd3,cfg_payload_bits,{5'd0,cfg_mod},8'h20,8'h01,16'd0,cfg_user};
+                    c_pbytes<=cfg_payload_bits[15:3]; received<=0; c_units<=0;
+                    c_dmrs<=cfg_dmrs; c_bc<=0; c_kidx<=0; c_pcrc<=32'hffffffff;
+                    // v3: version 3, length, mod, crc16(4)|fec0 rs_m8(2),
+                    // dmrs|fec1 conv_v27(1), c2_len 0, six user bytes
+                    c_info<={8'd3,cfg_payload_bits,{5'd0,cfg_mod},{3'd4,5'd2},
+                             {1'b0,cfg_dmrs,5'd1},16'd0,cfg_user};
                     c_body<=0; sym_acc<=0;
                     cstate<=C_RECV;
                 end
             end
             C_RECV: if (in_valid) begin
-                if (in_last != (received==c_units-1)) begin
+                if (!in_ok) begin
                     st_error<=1; cstate<=C_IDLE; // abort before any RF-visible output
                 end else begin
-                    received<=received+1;
-                    if (received==c_units-1) begin
-                        c_rows<=1; square<=1; cstate<=C_SQRT;
+                    received<=received+1; c_units<=c_units+1;
+                    c_pcrc<=crc_byte(c_pcrc, in_byte);
+                    if (c_bc==222) begin
+                        c_bc<=0; c_pidx<=0; cstate<=C_PAR;
+                        c_after<=(received==c_pbytes-1) ? C_KEY : C_RECV;
+                    end else begin
+                        c_bc<=c_bc+1;
+                        if (received==c_pbytes-1) cstate<=C_KEY;
                     end
                 end
             end
+            // payload crc16 key, 2 bytes MSB first, through the same RS path
+            C_KEY: begin
+                c_units<=c_units+1; c_kidx<=1;
+                if (c_bc==222) begin
+                    c_bc<=0; c_pidx<=0; cstate<=C_PAR;
+                    c_after<=c_kidx ? C_SQRT : C_KEY;
+                end else begin
+                    c_bc<=c_bc+1;
+                    if (c_kidx) begin c_pidx<=0; c_after<=C_SQRT; cstate<=C_PAR; end
+                end
+            end
+            // 32 parity bytes of the block just closed
+            C_PAR: begin
+                c_units<=c_units+1; c_pidx<=c_pidx+1;
+                if (c_pidx==31) begin
+                    c_bc<=0; cstate<=c_after;
+                    if (c_after==C_SQRT) begin c_rows<=1; square<=1; end
+                end
+            end
             // At exit rows=1+floor(sqrt(units)), exactly the Python rule.
-            C_SQRT: if (square<= {13'd0,c_units}) begin
+            C_SQRT: if (square<= {12'd0,c_units}) begin
                 square<=square+26'(2*c_rows+1); c_rows<=c_rows+1;
             end else begin c_cols<=0; col_acc<=0; cstate<=C_COLS; end
-            C_COLS: if (col_acc>=c_units) cstate<=C_COUNT;
+            C_COLS: if (col_acc>=c_units) begin
+                c_encoded<=({1'b0,c_units,3'd0}+18'd6)<<1; cstate<=C_COUNT;
+            end
                 else begin col_acc<=col_acc+c_rows; c_cols<=c_cols+1; end
             C_COUNT: if (sym_acc>=c_encoded) begin
-                c_crc<=32'hffffffff; c_byte<=0; cstate<=C_CRC;
+                c_ndmrs<=c_dmrs==0 ? 8'd0 : ((c_body-8'd1) >> ({1'b0,c_dmrs}+3'd3));   // interval 2^(code+3)
+                cstate<=C_SLOTS;
             end else begin sym_acc<=sym_acc+18'd216*{15'd0,c_bps}; c_body<=c_body+1; end
+            // data + DMRS slots must fit MAX_PAYLOAD_SYMBOLS (Python raises)
+            C_SLOTS: if ({1'b0,c_body}+{1'b0,c_ndmrs} > 9'd128) begin
+                st_error<=1; cstate<=C_IDLE;           // dropped, nothing sent
+            end else begin
+                c_crc<=32'hffffffff; c_byte<=0; cstate<=C_CRC;
+            end
             // header crc16 over the 14 info bytes, one byte per clock
             C_CRC: if (c_byte==14) begin
                 c_cbits<={c_info,~c_crc[15:0]}; c_step<=0; c_cst<=0; cstate<=C_CONV;
@@ -269,7 +351,7 @@ module tx_bit_domain #(
                 if (c_step==133) begin
                     d_hwire[cbank]<={^(c_reg & 7'o133), ^(c_reg & 7'o171), c_wire[265:0]};
                     d_units[cbank]<=c_units; d_rows[cbank]<=c_rows; d_cols[cbank]<=c_cols;
-                    d_encoded[cbank]<=c_encoded; d_body[cbank]<=c_body;
+                    d_encoded[cbank]<=c_encoded; d_body[cbank]<=c_body; d_dmrs[cbank]<=c_dmrs;
                     dvalid[cbank]<=1; cbank<=!cbank; cstate<=C_IDLE;
                 end else c_step<=c_step+1;
             end
@@ -314,7 +396,7 @@ module tx_bit_domain #(
             E_IDLE: if (dvalid[ebank]) begin
                 hwire<=d_hwire[ebank]; bps<=d_bps[ebank]; frame<=d_frame[ebank];
                 units<=d_units[ebank]; rows<=d_rows[ebank]; cols<=d_cols[ebank];
-                encoded<=d_encoded[ebank]; body_syms<=d_body[ebank];
+                encoded<=d_encoded[ebank]; body_syms<=d_body[ebank]; dmrs<=d_dmrs[ebank];
                 r<=0; c<=0; row_base<=0; fetched<=0; nxt_ok<=0; fetching<=1;
                 enc_on<=1; byte_q_ok<=0; produced<=0; byte_count<=0; bit_idx<=0;
                 conv_state<=0; filler_idx<=0; waddr<=0; esym<=0; ebk<=0; rbk<=0;
@@ -358,8 +440,16 @@ module tx_bit_domain #(
                         bfull[rbk]<=0; rbk<=!rbk;
                         ic<=0; ir<=0; ij<=0; bc<=0; brw<=6'd1; bj<=11'(gN);
                         if (last_data) estate<=E_FINISH;
+                        else if (dmrs_after) estate<=E_DMRS;
                     end else sc<=sc+1;
                 end else fill_count<=fill_count+2;
+            end
+            // DMRS: the training symbol re-sent, one n=0 token like TRAIN
+            E_DMRS: if (advance) begin
+                out_valid<=1; out_bits<=0; out_n<=0; out_sc<=0;
+                out_sym_idx<=sym; out_stype<=4; out_fseq<=frame;
+                out_frame_start<=0; out_frame_end<=0;
+                sym<=sym+1; estate<=E_DATA;
             end
             E_FINISH: if (advance) begin
                 dvalid[ebank]<=0; ebank<=!ebank; frame_done<=1; estate<=E_IDLE;

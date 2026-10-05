@@ -15,18 +15,19 @@ HERE="$(cd "$(dirname "$0")/.." && pwd)"; cd "$HERE"  # fpga/
 PY="${PY:-$(cd .. && pwd)/.venv/bin/python}"
 TMP=build/fixtures/frames_tmp; rm -rf "$TMP"; mkdir -p "$TMP"
 DST=fixtures/frames
-CASES=("f2000_qam64           2000 qam64 0   0"
-       "f16384_qpsk           16384 qpsk 0   0"
-       "f512_qam16            512 qam16  0   0"
-       "f64_qpsk              64 qpsk    0   0"
-       "f2000_qam64_cfo0p3    2000 qam64 0.3 0"
-       "f16384_qam64_evm0p12  16384 qam64 0  0.12"
-       "f16384_qam16_cfo0p2_evm0p08 16384 qam16 0.2 0.08")
+# name bits modem cfo evm dmrs_interval
+CASES=("f2000_qam64           2000 qam64 0   0    0"
+       "f16384_qpsk           16384 qpsk 0   0    16"
+       "f512_qam16            512 qam16  0   0    0"
+       "f64_qpsk              64 qpsk    0   0    0"
+       "f2000_qam64_cfo0p3    2000 qam64 0.3 0    16"
+       "f16384_qam64_evm0p12  16384 qam64 0  0.12 32"
+       "f16384_qam16_cfo0p2_evm0p08 16384 qam16 0.2 0.08 64")
 fail=0
 for c in "${CASES[@]}"; do
   set -- $c; name=$1
   for cps in 1 10; do
-    "$PY" sim/run_frame.py --bits $2 --modem $3 --cfo $4 --evm $5 --cps $cps \
+    "$PY" sim/run_frame.py --bits $2 --modem $3 --cfo $4 --evm $5 --dmrs $6 --cps $cps \
         --capture "$TMP/$name/c$cps" > "$TMP/$name.c$cps.log" 2>&1
     if ! grep -q "VERDICT: PASS -- bit-exact" "$TMP/$name.c$cps.log"; then
       echo "$name C=$cps: NOT bit-exact vs Python -- see $TMP/$name.c$cps.log"; fail=1; continue 2

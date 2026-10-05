@@ -26,7 +26,7 @@ module deinterleaver_tb;
         .clk(clk), .rst(rst),
         .n_units(n_units), .rows(rows), .cols(cols), .start(start),
         .in_unit(in_unit), .in_valid(in_valid), .in_ready(in_ready),
-        .out_unit(out_unit), .out_valid(out_valid), .out_last(out_last)
+        .out_unit(out_unit), .out_valid(out_valid), .out_last(out_last), .out_ready(1'b1)
     );
 
     reg [7:0] stim [0:N-1];

@@ -5,7 +5,7 @@ module tx_bit_domain_tb;
     reg [15:0] length_bits=0;
     reg [2:0] mod_code=0;
     reg [47:0] user_data=0;
-    reg [1:0] frame=0;
+    reg [1:0] frame=0, dmrs_code=0;
     reg [7:0] byte_in=0;
     wire cfg_ready,in_ready,valid,fs,fe,done,error;
     wire [5:0] bits_out; wire [2:0] n,stype;
@@ -15,7 +15,7 @@ module tx_bit_domain_tb;
     reg [1023:0] name;
     wire ready = stall==0 || (cycle%11!=3 && cycle%11!=4 && cycle%11!=5);
     tx_bit_domain dut(.clk_bit(clk),.rst(rst),.cfg_valid(cfg_valid),.cfg_ready(cfg_ready),
-      .cfg_payload_bits(length_bits),.cfg_mod(mod_code),.cfg_user(user_data),.cfg_fseq(frame),
+      .cfg_payload_bits(length_bits),.cfg_mod(mod_code),.cfg_dmrs(dmrs_code),.cfg_user(user_data),.cfg_fseq(frame),
       .in_valid(in_valid),.in_ready(in_ready),.in_byte(byte_in),.in_last(in_last),
       .out_valid(valid),.out_ready(ready),.out_bits(bits_out),.out_n(n),.out_sc(sc),
       .out_sym_idx(sym),.out_stype(stype),.out_fseq(fq),.out_frame_start(fs),
@@ -41,14 +41,16 @@ module tx_bit_domain_tb;
         if (!$value$plusargs("case=%s",name)) $fatal(1,"need case");
         void'($value$plusargs("stall=%d",stall));
         fd=$fopen(name,"r");
-        rc=$fscanf(fd,"%d %d %h %d %d\n",a,b,user_data,c,bytes);
-        if(rc!=5) $fatal(1,"bad config");
-        length_bits=16'(a);mod_code=3'(b);frame=2'(c);
+        rc=$fscanf(fd,"%d %d %h %d %d %d\n",a,b,user_data,c,bytes,d);
+        if(rc!=6) $fatal(1,"bad config");
+        length_bits=16'(a);mod_code=3'(b);frame=2'(c);dmrs_code=2'(d);
         // Payload bytes precede expected records in the fixture.
         repeat(5) @(negedge clk); rst=0; cfg_valid=1;
         @(negedge clk);cfg_valid=0;
         for(i=0;i<bytes;i=i+1) begin
             rc=$fscanf(fd,"%d\n",a); if(rc!=1) $fatal(1,"bad byte");
+            // in_ready drops while RS parity is inserted (32 clocks per block)
+            in_valid=0; while(!in_ready) @(negedge clk);
             in_valid=1;byte_in=8'(a);in_last=i==bytes-1;
             @(negedge clk);
         end

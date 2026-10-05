@@ -67,7 +67,7 @@ def frame(case, fseq):
 
 
 def cfg_line(trig, delay, valid, err, fseq, c1):
-    return [trig, delay, valid, err, fseq, c1["cfg_mod"], c1["cfg_body_syms"], 0, 0]
+    return [trig, delay, valid, err, fseq, c1["cfg_mod"], c1["cfg_body_syms"], 0, c1.get("cfg_dmrs_period", 0)]
 
 
 def write(path, rows):

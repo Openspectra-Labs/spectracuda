@@ -54,7 +54,8 @@ module deinterleaver #(
 
     output reg  [UNIT_W-1:0]   out_unit,
     output reg                 out_valid,
-    output reg                 out_last
+    output reg                 out_last,
+    input  wire                out_ready  // drain one unit next cycle (1 = always)
 );
 
     localparam integer ADDR_W = $clog2(MAX_UNITS);
@@ -117,7 +118,7 @@ module deinterleaver #(
                         r <= r + 1'b1; row_base <= row_base + cols;
                     end
                 end
-            end else if (draining) begin
+            end else if (draining && out_ready) begin
                 out_unit  <= mem[rd_i[ADDR_W-1:0]];
                 out_valid <= 1'b1;
                 out_last  <= (rd_i == n_units - 1);

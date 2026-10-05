@@ -26,7 +26,7 @@ module rx_top_tb;
     reg signed [15:0] in_i, in_q;
     reg in_valid;
 
-    wire hdr_valid, out_unit_valid, frame_done;
+    wire hdr_valid, out_unit_valid, frame_done, out_unit_last, out_status, out_crc_ok, out_rs_ok;
     wire fifo_ovf;
     wire [5:0]  fd_err;
     wire [11:0] fd_b1_hwm;
@@ -42,14 +42,14 @@ module rx_top_tb;
     wire [47:0] user_data;
 
     rx_top dut (
-        .cfg_encoded_bits(16'd`RXT_ENC_BITS), .cfg_di_units(13'd`RXT_DI_UNITS),
-        .cfg_di_rows(13'd`RXT_DI_ROWS), .cfg_di_cols(13'd`RXT_DI_COLS),
         .clk(clk), .rst(rst), .clk_bd(clk_bd), .in_i(in_i), .in_q(in_q), .in_valid(in_valid),
         .hdr_valid(hdr_valid), .payload_len_bits(payload_len_bits),
         .mod_scheme(mod_scheme), .fec0_code(fec0_code), .fec1_code(fec1_code),
         .crc_code(crc_code), .dmrs_code(dmrs_code), .c2_len_bytes(c2_len_bytes),
         .user_data(user_data), .out_unit(out_unit),
         .out_unit_valid(out_unit_valid), .frame_done(frame_done),
+        .out_unit_last(out_unit_last), .out_status(out_status), .out_crc_ok(out_crc_ok),
+        .out_rs_ok(out_rs_ok),
         .fifo_overflow(fifo_ovf),
         .fd_err(fd_err), .fd_b1_hwm(fd_b1_hwm), .fd_b2_hwm(fd_b2_hwm),
         .bd_err(bd_err), .bd_cb_hwm(bd_cb_hwm));
@@ -82,6 +82,7 @@ module rx_top_tb;
                         mod_scheme, crc_code, fec0_code, fec1_code, dmrs_code,
                         c2_len_bytes, user_data);
             end
+            if (out_status) $fwrite(fu, "ST %0d %0d\n", out_crc_ok, out_rs_ok);
             if (out_unit_valid) begin
                 $fwrite(fu, "%0d\n", out_unit);
                 nunits = nunits + 1;

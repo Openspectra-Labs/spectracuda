@@ -2,8 +2,6 @@
 // rx_bit_domain.v -- RX bit/FEC stage (standalone IP)
 //
 //   FD -> BIT  LLR groups + metadata, valid/ready      (in_*)
-//   host cfg   payload geometry, host-supplied (H8)     (cfg_encoded_bits,
-//                                                        cfg_di_*)
 //   C1         per-frame config, published to FD / TD   (cfg_*)
 //   O1         deinterleaved bytes + frame end + fseq   (out_*) -> host
 //
@@ -12,9 +10,22 @@
 //
 // Inside, the input is routed by symbol type:
 //
-//   HEADER -> header_decode_v3 (protected header, serial Viterbi) -> config publisher -> C1
-//   DATA   -> compact coded-bit FIFO -> unpack (skid) -> viterbi_dec
-//          -> bit->byte packer -> hold -> deinterleaver -> O1
+//   HEADER -> header_decode_v3 (protected header, serial Viterbi)
+//          -> geometry (from the header, H8) -> config publisher -> C1
+//   DATA   -> compact coded-bit FIFO -> [il2_deint] -> unpack (skid)
+//          -> viterbi_dec_soft -> bit->byte packer -> hold -> deinterleaver
+//          -> rs_dec (RS(255,223)) -> crc16 check -> O1 (payload bytes)
+//
+// GEOMETRY (spectracuda v1 profile: crc16, rs_m8, block bytes, conv_v27):
+//   P = payload_len_bits / 8, m = P + 2 (crc key),
+//   E = 255 * floor(m / 223) + (m mod 223 ? m mod 223 + 32 : 0) coded bytes,
+//   rows = 1 + floor(sqrt(E)), cols = ceil(E / rows), coded bits
+//   (8E + 6) * 2, data symbols = ceil(bits / (216 bps)), DMRS = (data - 1)
+//   >> (code + 3). All by small loops (no divider), ~400 clocks per header.
+//   A header with another crc / fec0 / fec1 code is not this profile: cfg_err.
+//   Each valid frame's geometry is queued (u_geo) and taken when the frame's
+//   first DATA starts the Viterbi: the next frame's header can be decoded
+//   while this frame's data still waits in the coded-bit FIFO.
 //
 // CONFIG PUBLISHER. cfg_valid (or cfg_err) is driven only once every
 // field is FINAL -- the header is decoded and the payload symbol count has
@@ -68,12 +79,6 @@ module rx_bit_domain #(
     input  wire                     in_frame_start,
     input  wire                     in_frame_end,
 
-    // ---- host-supplied payload geometry (H8, unchanged) ----
-    input  wire [15:0]              cfg_encoded_bits,
-    input  wire [12:0]              cfg_di_units,
-    input  wire [12:0]              cfg_di_rows,
-    input  wire [12:0]              cfg_di_cols,
-
     // ---- C1: config published from the decoded header ----
     output reg                      cfg_valid,
     output reg                      cfg_err,
@@ -91,10 +96,13 @@ module rx_bit_domain #(
     output reg  [15:0]              hdr_c2_len_bytes,
     output reg  [47:0]              hdr_user,
 
-    // ---- O1: deinterleaved bytes to the host ----
-    output wire                     out_valid,
-    output wire [7:0]               out_byte,
-    output wire                     out_last,
+    // ---- O1: decoded payload bytes to the host (crc key stripped) ----
+    output reg                      out_valid,
+    output reg  [7:0]               out_byte,
+    output reg                      out_last,
+    output reg                      out_status,      // one pulse per frame, after out_last
+    output reg                      out_crc_ok,      // with out_status
+    output reg                      out_rs_ok,       // every codeword decoded
     output reg  [1:0]               out_fseq,
     output wire                     frame_done,      // Viterbi finished (compat)
 
@@ -139,51 +147,89 @@ module rx_bit_domain #(
         .dmrs_code(hd_dmrs), .c2_len_bytes(hd_c2), .user_data(hd_user));
 
     reg  [1:0]  hdr_fseq;      // frame whose header is being decoded
-    reg         counting, pend_valid;
-    reg  [31:0] sym_acc;
-    reg  [7:0]  n_sym;
-    // Payload symbol count = ceil(encoded_bits / (N_DATA * bps)), by
-    // accumulation exactly as the old rx_header did (no divider).
-    wire [31:0] bits_per_sym = 32'(N_DATA) * 32'(hd_bps);
+    localparam G_IDLE = 3'd0, G_E = 3'd1, G_SQRT = 3'd2, G_COLS = 3'd3, G_NSYM = 3'd4,
+               G_DMRS = 3'd5, G_PUB = 3'd6;
+    reg  [2:0]  gst;
+    reg         g_ok;
+    reg  [13:0] g_rem, g_e, g_rows, g_cols, g_acc;
+    reg  [27:0] g_sq;
+    reg  [17:0] g_bits;
+    reg  [19:0] g_symacc;
+    reg  [7:0]  g_nsym, g_ndmrs;
+    reg  [12:0] g_p;
+    wire [19:0] bits_per_sym = 20'(N_DATA) * 20'(hd_bps);
+    wire        profile_ok = hd_crc == 3'd4 && hd_fec0 == 5'd2 && hd_fec1 == 5'd1 &&
+                             hd_len != 16'd0 && hd_len[2:0] == 3'd0 &&
+                             (hd_bps == 4'd2 || hd_bps == 4'd4 || hd_bps == 4'd6);
+    // per-frame datapath geometry, queued for the frame's DATA
+    localparam integer GEO_W = 18 + 14 + 14 + 14 + 13;   // bits, E, rows, cols, P
+    wire            geo_hv;
+    wire [GEO_W-1:0] geo_head;
+    wire            geo_pop;
+    reg             geo_push;
+    sync_fifo_fwft #(.WIDTH(GEO_W), .DEPTH(4)) u_geo (
+        .clk(clk), .rst(rst),
+        .push(geo_push), .push_data({g_bits, g_e, g_rows, g_cols, g_p}),
+        .head_valid(geo_hv), .head_data(geo_head), .pop(geo_pop),
+        .level(), .full(), .overflow(), .underflow());
 
     always @(posedge clk) begin
         if (rst) begin
-            hdr_fseq <= 2'd0; counting <= 1'b0; pend_valid <= 1'b0;
-            sym_acc <= 32'd0; n_sym <= 8'd0;
+            hdr_fseq <= 2'd0; gst <= G_IDLE; g_ok <= 1'b0; geo_push <= 1'b0;
             cfg_valid <= 1'b0; cfg_err <= 1'b0; cfg_fseq <= 2'd0;
             cfg_mod <= 3'd0; cfg_body_syms <= 8'd0;
             hdr_payload_len_bits <= 16'd0; hdr_mod_scheme <= 8'd0;
             hdr_fec0 <= 5'd0; hdr_fec1 <= 5'd0; hdr_crc <= 3'd0;
             cfg_dmrs_period <= 2'd0; hdr_c2_len_bytes <= 16'd0; hdr_user <= 48'd0;
         end else begin
+            geo_push <= 1'b0;
             if (acc_hdr && in_frame_start) hdr_fseq <= in_fseq;
-
-            if (hd_done) begin
-                pend_valid <= hd_valid;
-                n_sym      <= 8'd0;
-                sym_acc    <= 32'd0;
-                counting   <= 1'b1;
-            end else if (counting) begin
-                // bps == 0 or a rejected header: nothing to count
-                if (!pend_valid || hd_bps == 4'd0 ||
-                    sym_acc >= 32'(cfg_encoded_bits)) begin
-                    counting <= 1'b0;
-                    // ---- publish: every field final, one bundle ----
-                    cfg_fseq <= hdr_fseq;
-                    cfg_valid <= pend_valid;
-                    cfg_err   <= !pend_valid;
-                    cfg_mod   <= hd_mod[2:0];
-                    cfg_body_syms <= n_sym;
-                    hdr_payload_len_bits <= hd_len;
-                    hdr_mod_scheme <= hd_mod;
-                    hdr_fec0 <= hd_fec0; hdr_fec1 <= hd_fec1; hdr_crc <= hd_crc;
-                    cfg_dmrs_period <= hd_dmrs;
-                    hdr_c2_len_bytes <= hd_c2; hdr_user <= hd_user;
-                end else begin
-                    sym_acc <= sym_acc + bits_per_sym;
-                    n_sym   <= n_sym + 1'b1;
-                end
+            case (gst)
+            G_IDLE: if (hd_done) begin
+                g_ok  <= hd_valid && profile_ok;
+                g_p   <= hd_len[15:3];
+                g_rem <= {1'b0, hd_len[15:3]} + 14'd2; g_e <= 14'd0;
+                gst   <= (hd_valid && profile_ok) ? G_E : G_PUB;
             end
+            // E: whole 223-byte blocks, then the (shortened) last one
+            G_E: if (g_rem > 14'd223) begin
+                g_rem <= g_rem - 14'd223; g_e <= g_e + 14'd255;
+            end else begin
+                g_e <= g_e + g_rem + 14'd32; g_rows <= 14'd1; g_sq <= 28'd1; gst <= G_SQRT;
+            end
+            // rows = 1 + floor(sqrt(E)), as the TX and BlockInterleaver
+            G_SQRT: if (g_sq <= {14'd0, g_e}) begin
+                g_sq <= g_sq + 28'(2*g_rows+1); g_rows <= g_rows + 14'd1;
+            end else begin g_cols <= 14'd0; g_acc <= 14'd0; gst <= G_COLS; end
+            G_COLS: if (g_acc >= g_e) begin
+                g_bits <= ({1'b0, g_e, 3'd0} + 18'd6) << 1;
+                g_symacc <= 20'd0; g_nsym <= 8'd0; gst <= G_NSYM;
+            end else begin g_acc <= g_acc + g_rows; g_cols <= g_cols + 14'd1; end
+            G_NSYM: if (g_symacc >= {2'd0, g_bits}) begin
+                g_ndmrs <= (hd_dmrs == 2'd0) ? 8'd0 : ((g_nsym - 8'd1) >> ({1'b0, hd_dmrs} + 3'd3));
+                gst <= G_DMRS;
+            end else begin g_symacc <= g_symacc + bits_per_sym; g_nsym <= g_nsym + 8'd1; end
+            G_DMRS: begin
+                if ({1'b0, g_nsym} + {1'b0, g_ndmrs} > 9'd128) g_ok <= 1'b0;   // over MAX_PAYLOAD_SYMBOLS
+                gst <= G_PUB;
+            end
+            G_PUB: begin
+                // ---- publish: every field final, one bundle ----
+                cfg_fseq  <= hdr_fseq;
+                cfg_valid <= g_ok;
+                cfg_err   <= !g_ok;
+                cfg_mod   <= hd_mod[2:0];
+                cfg_body_syms <= g_nsym + g_ndmrs;
+                cfg_dmrs_period <= hd_dmrs;
+                hdr_payload_len_bits <= hd_len;
+                hdr_mod_scheme <= hd_mod;
+                hdr_fec0 <= hd_fec0; hdr_fec1 <= hd_fec1; hdr_crc <= hd_crc;
+                hdr_c2_len_bytes <= hd_c2; hdr_user <= hd_user;
+                geo_push <= g_ok;
+                gst <= G_IDLE;
+            end
+            default: gst <= G_IDLE;
+            endcase
         end
     end
 
@@ -314,13 +360,20 @@ module rx_bit_domain #(
 
     // `last` on the final coded symbol, or the decoder never flushes its
     // last traceback group. The Viterbi's own counter, reset per frame.
-    reg  [15:0] push_cnt;
-    wire [15:0] n_sym_total = cfg_encoded_bits >> 1;
+    // this frame's geometry, taken from u_geo when its DATA starts
+    reg  [17:0] fr_bits;
+    reg  [13:0] fr_e, fr_rows, fr_cols;
+    reg  [12:0] fr_p;
+    assign geo_pop = f_start && geo_hv;
+    always @(posedge clk)
+        if (f_start) {fr_bits, fr_e, fr_rows, fr_cols, fr_p} <= geo_head;
+    reg  [16:0] push_cnt;
+    wire [16:0] n_sym_total = fr_bits[17:1];
     always @(posedge clk) begin
-        if (rst || f_start) push_cnt <= 16'd0;
+        if (rst || f_start) push_cnt <= 17'd0;
         else if (vit_push)  push_cnt <= push_cnt + 1'b1;
     end
-    assign vit_last = vit_push && (push_cnt == n_sym_total - 16'd1);
+    assign vit_last = vit_push && (push_cnt == n_sym_total - 17'd1);
 
     // Overlapped decoder: ACS never pauses for traceback, ~0.96 decoded
     // bits/clock. Hard (LLR_W = 1) or soft (LLR_W > 1: signed LLRs,
@@ -372,14 +425,81 @@ module rx_bit_domain #(
         end
     end
 
-    deinterleaver #(.UNIT_W(8)) u_di (
+    // deinterleaver -> small FIFO -> rs_dec. The deinterleaver's output is
+    // registered, so it drains only while the FIFO has room for what is
+    // already in flight.
+    wire [7:0] di_out;
+    wire       di_ov, di_ol;
+    wire       rq_hv, rq_full;
+    wire [7:0] rq_head;
+    wire [$clog2(8):0] rq_level;
+    wire       rs_rdy;
+    deinterleaver #(.UNIT_W(8), .MAX_UNITS(16384), .CNT_W(15)) u_di (
         .clk(clk), .rst(rst),
-        .n_units(cfg_di_units), .rows(cfg_di_rows), .cols(cfg_di_cols),
-        .start(f_start), .in_unit(di_unit), .in_valid(di_pend),
-        .in_ready(di_ready), .out_unit(out_byte), .out_valid(out_valid),
-        .out_last(out_last));
+        .n_units({1'b0, fr_e}), .rows({1'b0, fr_rows}), .cols({1'b0, fr_cols}),
+        .start(f_start_q), .in_unit(di_unit), .in_valid(di_pend),
+        .in_ready(di_ready), .out_unit(di_out), .out_valid(di_ov),
+        .out_last(di_ol), .out_ready(rq_level < 4'd6));
+    sync_fifo_fwft #(.WIDTH(8), .DEPTH(8)) u_rq (
+        .clk(clk), .rst(rst),
+        .push(di_ov), .push_data(di_out),
+        .head_valid(rq_hv), .head_data(rq_head), .pop(rq_hv && rs_rdy),
+        .level(rq_level), .full(rq_full), .overflow(), .underflow());
 
-    // Frame in flight from its start until its last byte is out.
+    // ---- RS(255,223) ----
+    wire       rs_v, rs_cwl, rs_cwok, rs_fl;
+    wire [7:0] rs_b;
+    rs_dec u_rs (
+        .clk(clk), .rst(rst), .start(f_start_q), .e_bytes(fr_e),
+        .in_valid(rq_hv), .in_ready(rs_rdy), .in_byte(rq_head),
+        .out_valid(rs_v), .out_byte(rs_b), .out_cw_last(rs_cwl), .out_cw_ok(rs_cwok),
+        .out_frame_last(rs_fl));
+
+    // ---- crc16 over the P payload bytes, then the 2 key bytes ----
+    function [31:0] crc_byte(input [31:0] c_in, input [7:0] d);
+        integer i; reg [31:0] c;
+        begin
+            c = c_in ^ {24'd0, d};
+            for (i = 0; i < 8; i = i + 1) c = c[0] ? ((c >> 1) ^ 32'h0000a001) : (c >> 1);
+            crc_byte = c;
+        end
+    endfunction
+    reg [13:0] mb;               // message byte index in the frame
+    reg [31:0] pcrc;
+    reg [7:0]  key_hi;
+    reg        all_cw_ok;
+    always @(posedge clk) begin
+        if (rst) begin
+            out_valid <= 1'b0; out_last <= 1'b0; out_status <= 1'b0;
+            out_crc_ok <= 1'b0; out_rs_ok <= 1'b0; mb <= 14'd0; pcrc <= 32'hffffffff;
+            all_cw_ok <= 1'b1;
+        end else begin
+            out_valid <= 1'b0; out_last <= 1'b0; out_status <= 1'b0;
+            if (rs_v) begin
+                if (rs_cwl && !rs_cwok) all_cw_ok <= 1'b0;
+                if (mb < {1'b0, fr_p}) begin
+                    out_valid <= 1'b1; out_byte <= rs_b;
+                    out_last  <= (mb == {1'b0, fr_p} - 14'd1);
+                    pcrc <= crc_byte(pcrc, rs_b);
+                end else if (mb == {1'b0, fr_p}) key_hi <= rs_b;
+                mb <= mb + 14'd1;
+                if (rs_fl) begin
+                    out_status <= 1'b1;
+                    out_crc_ok <= ~pcrc[15:0] == {key_hi, rs_b};
+                    out_rs_ok  <= all_cw_ok && !(rs_cwl && !rs_cwok);
+                    mb <= 14'd0; pcrc <= 32'hffffffff; all_cw_ok <= 1'b1;
+                end
+            end
+        end
+    end
+
+    // The deinterleaver / rs_dec start one clock after f_start, once this
+    // frame's geometry (fr_*) has been taken from u_geo.
+    reg f_start_q;
+    always @(posedge clk) f_start_q <= !rst && f_start;
+
+    // Frame in flight from its start until its status is out (rs_dec and
+    // the deinterleaver hold one frame at a time).
     always @(posedge clk) begin
         if (rst) begin
             busy <= 1'b0; out_fseq <= 2'd0; st_seq_err <= 1'b0;
@@ -387,8 +507,8 @@ module rx_bit_domain #(
             if (f_start) begin
                 busy     <= 1'b1;
                 out_fseq <= fq_head;
-                if (!fq_hv) st_seq_err <= 1'b1;
-            end else if (out_valid && out_last) begin
+                if (!fq_hv || !geo_hv) st_seq_err <= 1'b1;
+            end else if (out_status) begin
                 busy <= 1'b0;
             end
             // DATA must belong to a frame whose config was published valid

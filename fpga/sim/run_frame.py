@@ -43,7 +43,7 @@ SRCS = ["tb/rx/rx_top_tb.v", "rtl/rx/rx_top.v", "rtl/rx/rx_time_domain.v", "rtl/
         "rtl/rx/cordic_vec.v", "rtl/rx/cp_fft.v", "rtl/rx/grid_extract.v",
         "rtl/rx/ls_chanest.v", "rtl/rx/mmse_eq.v", "rtl/rx/pilot_cpe.v",
         "rtl/rx/header_decode_v3.v", "rtl/rx/demapper.v", "rtl/rx/demapper_soft.v", "rtl/rx/llr_weight.v", "rtl/common/viterbi_dec.v", "rtl/common/viterbi_dec_ovl.v", "rtl/common/viterbi_dec_soft.v",
-        "rtl/rx/deinterleaver.v", "tb/rx/stubs/xfft_256.v"]
+        "rtl/rx/deinterleaver.v", "rtl/rx/rs_dec.v", "tb/rx/stubs/xfft_256.v"]
 
 
 def capture(ofdm, rx):
@@ -101,6 +101,7 @@ def main() -> None:
                     help="clocks per input sample (C): 1 = stress, 10 = 10 Msps "
                          "@ 100 MHz, 2.5 = 40 Msps @ 100 MHz")
     ap.add_argument("--modem", default="qam64")
+    ap.add_argument("--dmrs", type=int, default=0, help="dmrs_interval: 0/16/32/64")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--evm", type=float, default=0.0,
                     help="target EVM (0.2 = 20%%), split equally in power "
@@ -113,7 +114,7 @@ def main() -> None:
                     help="phase-noise RMS in radians per sample (Wiener walk)")
     a = ap.parse_args()
 
-    ofdm = golden_ref.ofdm(a.modem)
+    ofdm = golden_ref.ofdm(a.modem, a.dmrs)
 
     rng = np.random.default_rng(a.seed)
     bits = rng.integers(0, 2, size=(1, a.bits)).astype("uint8")
@@ -189,10 +190,13 @@ def main() -> None:
                 f"format this RTL implements -- see golden_ref_v3.py.")
         return calls[0]
 
-    enc = single("fec_in_conv_v27").ravel().size
-    di_in = single("deint_in").ravel().size
-    py_units = np.packbits(single("deint_out").ravel().astype(np.uint8))
-    n_units = di_in // 8
+    # The RTL now ends in RS + crc16: it outputs the decoded PAYLOAD bytes,
+    # compared with Python's decoded payload. Geometry kept for the record.
+    n_units = golden_ref.coded_bytes(a.bits)
+    enc = (n_units * 8 + 6) * 2
+    assert single("fec_in_conv_v27").ravel().size == enc
+    py_units = np.packbits(np.asarray(res["bits"]).ravel()[:a.bits].astype(np.uint8))
+    py_crc = bool(np.asarray(res.get("crc_valid", [False])).ravel()[0])
     M = 1 + int(np.floor(np.sqrt(n_units)))
     N = -(-n_units // M)
 
@@ -234,7 +238,7 @@ def main() -> None:
             f.write(f'`define RXT_CAPTURE_DIR "{os.path.abspath(a.capture)}"\n')
         if a.dump_i1:
             f.write(f'`define RXT_I1_PATH "{os.path.abspath(a.dump_i1)}"\n')
-        f.write("`define RXT_DRAIN 200000\n")
+        f.write("`define RXT_DRAIN 600000\n")
         f.write(f"`define RXT_ENC_BITS {enc}\n")
         f.write(f"`define RXT_DI_UNITS {n_units}\n")
         f.write(f"`define RXT_DI_ROWS {M}\n`define RXT_DI_COLS {N}\n")
@@ -271,6 +275,8 @@ def main() -> None:
             ovf = int(r[1])
         elif r[0] == "FD":
             fd_err, fd_b1, fd_b2 = int(r[1]), int(r[2]), int(r[3])
+        elif r[0] == "ST":
+            st = [int(r[1]), int(r[2])]
         elif r[0] == "BD":
             bd_err, bd_cb = int(r[1]), int(r[2])
         else:
@@ -278,6 +284,7 @@ def main() -> None:
     if ovf is None or fd_err is None or bd_err is None:
         raise SystemExit("run_frame: testbench status lines missing -- cannot judge the run")
     rtl_units = np.array(vals, dtype=int)
+    st = locals().get("st", None)
 
     from spectracuda.framing.header import MOD_SCHEME_CODES
     want_hdr = [a.bits, MOD_SCHEME_CODES[a.modem]]
@@ -304,12 +311,14 @@ def main() -> None:
     n = min(len(rtl_units), len(py_units))
     bad = int(np.sum(rtl_units[:n] != py_units[:n])) if n else -1
     ok_u = (n > 0 and bad == 0 and len(rtl_units) == len(py_units) and ovf == 0
+            and st == [int(py_crc), 1]
             and fd_err == 0 and bd_err == 0)
+    print(f"rtl st : crc_ok/rs_ok={st}  python crc_valid={py_crc}")
     print(f"rtl out: {len(rtl_units)} units vs python {len(py_units)}, "
           f"mismatches={bad}  fifo_overflow={ovf}")
     # fd_err bits: {cfg_unsupported, hdr_no_train, fseq_collision,
     #               seq_err, b2_overflow, b1_overflow}
-    print(f"fd     : err=0b{fd_err:06b}  B1 high-water {fd_b1}/1280  "
+    print(f"fd     : err=0b{fd_err:06b}  B1 high-water {fd_b1}/2048  "
           f"B2 high-water {fd_b2}/512")
     # bd_err bits: {seq_err, unit_collision}
     print(f"bd     : err=0b{bd_err:02b}  coded-bit FIFO high-water {bd_cb}/4096")
@@ -325,7 +334,7 @@ def main() -> None:
         shutil.copy(stim, os.path.join(a.capture, "stim.hex"))
         with open(os.path.join(a.capture, "o1.txt"), "w") as f:
             f.write("".join(f"{v}\n" for v in rtl_units))
-        meta = dict(bits=a.bits, modem=a.modem, cfo=a.cfo, evm=a.evm, snr=a.snr,
+        meta = dict(bits=a.bits, modem=a.modem, dmrs=a.dmrs, cfo=a.cfo, evm=a.evm, snr=a.snr,
                     seed=a.seed, cps=a.cps, nsamp=int(rx.shape[-1]),
                     cfg_encoded_bits=int(enc), cfg_di_units=int(n_units),
                     cfg_di_rows=int(M), cfg_di_cols=int(N),

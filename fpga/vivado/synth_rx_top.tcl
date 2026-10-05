@@ -19,7 +19,7 @@ synth_ip [get_ips xfft_256]
 foreach f {rx_top rx_time_domain rx_freq_domain sync_fifo_fwft rx_bit_domain
            sc_sync_rtl frame_sync cfo_estimate cfo_correct
            cordic_rot cordic_vec cp_fft grid_extract ls_chanest
-           mmse_eq pilot_cpe header_decode demapper viterbi_dec viterbi_dec_ovl viterbi_dec_soft cdc_async_fifo cdc_bundle cdc_reset_sync il2_deint viterbi_dec_ovl
+           mmse_eq pilot_cpe header_decode_v3 demapper viterbi_dec viterbi_dec_ovl viterbi_dec_soft cdc_async_fifo cdc_bundle cdc_reset_sync il2_deint rs_dec viterbi_dec_ovl
            deinterleaver} {
     add_files "$root/rtl/[expr {[lsearch {cdc_async_fifo cdc_bundle cdc_reset_sync sync_fifo_fwft viterbi_dec viterbi_dec_ovl viterbi_dec_soft} $f] >= 0 ? "common" : "rx"}]/$f.v"
 }
@@ -29,7 +29,7 @@ set_property include_dirs [list "$root/rtl" "$root/rtl/rx" "$root/rtl/common" "$
 # default and rejects that syntax, so they are marked explicitly.
 # Verilator accepted them without this, which is why it only surfaced
 # at synthesis.
-foreach f [get_files -quiet {*grid_extract.v *header_decode.v *frame_sync.v *pilot_cpe.v *rx_top.v *rx_time_domain.v *rx_freq_domain.v *sync_fifo_fwft.v *rx_bit_domain.v}] {
+foreach f [get_files -quiet {*grid_extract.v *header_decode_v3.v *frame_sync.v *pilot_cpe.v *rx_top.v *rx_time_domain.v *rx_freq_domain.v *sync_fifo_fwft.v *rx_bit_domain.v}] {
     set_property file_type SystemVerilog $f
 }
 
