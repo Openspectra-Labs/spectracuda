@@ -11,7 +11,7 @@ first, then in code. Status of the code today:
 | Item | v1 decision |
 |---|---|
 | Application | UAV data link: video + telemetry/control (air unit <-> ground station) |
-| Bandwidth / sample rate | 10, 20 and 40 Msps (10 / 20 / 40 MHz) |
+| Bandwidth / sample rate | 10, 20 and 40 Msps (10 / 20 / 40 MHz). **One FPGA build for all three**; the rate is set once at init by the MCU (AD9364 configuration + modem CSRs) and a change takes effect at the next power cycle — never mid-operation. |
 | Modulation | QPSK, 16-QAM, 64-QAM (adaptive, chosen per frame by the MAC) |
 | Code rate | fixed 1/2 (K=7 convolutional) — no puncturing |
 | Duplexing | **TDD**: 8 ms air -> ground, 2 ms ground -> air, 10 ms period. FDD later. |
@@ -77,6 +77,14 @@ Even the most robust mode (10 Msps QPSK) carries 720p video.
 3.80 / 1.90 / 0.95 ms at 10 / 20 / 40 Msps. The 2 ms uplink therefore takes
 only shorter frames at 10 Msps (up to ~65 symbols). Frame sizing per slot is
 the lower MAC's job.
+
+**Per-rate configuration (set by the MCU at init):** the modem's TD / FD run
+at a fixed 100 MHz and take one sample every 10 / 5 / 2.5 clocks — already
+supported (the RX is rate-invariant, tested at 1..20 clocks per sample), and
+the CDC FIFOs absorb the AD9364 data clock change. What the MCU programs per
+rate: the TDD timer (8 ms = 80k / 160k / 320k samples, 2 ms = 20k / 40k / 80k),
+the maximum frame size per slot, and the DMRS spacing (the channel ages in
+time, not symbols — see `docs/reports/2026-09-21-dmrs-interval-operating-guidance.md`).
 
 **Peak FPGA throughput** (40 Msps 64-QAM, during a downlink burst): 90 Mbit/s
 into the Viterbi. The overlapped soft Viterbi (0.96 bit/clock at 125 MHz,
@@ -215,5 +223,4 @@ compared against the OpenOFDM equivalent
 |---|---|---|
 | RISC-V core | VexRiscv (LiteX-native, recommended) or NEORV32 | step 4 |
 | TDD guard time | AD9361 TX <-> RX switch + PA settling (tens of us) | step 4 |
-| One FPGA build for all of 10/20/40 Msps | runtime-switchable vs per-rate builds | step 5 |
 | FDD | later (v2+) | - |
