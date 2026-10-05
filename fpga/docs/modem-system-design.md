@@ -173,8 +173,12 @@ decoded on the shared Viterbi, AM buffers in HyperRAM.
 The platform's 28 BRAM include IQ streaming FIFOs that the modem's packet
 buffers may replace; to be measured at integration (step 5).
 
-All builds target **xc7a50tcsg325-2** (the board's part). Earlier modem
-builds used -1; the -2 grade is faster, so timing numbers improve.
+**Timing policy: all modem builds target the slower -1 grade
+(`xc7a50tcsg325-1`)**, although the board carries the -2 part. A design that
+closes at -1 closes at -2 with margin. The LiteX platform has so far only
+been closed at -2 (WNS +0.275 ns); at integration (step 5) the full build
+is checked at -1 as well, or the platform alone is accepted at -2 — decided
+then.
 
 Every new block gets its budget line here **before** RTL is written, and is
 compared against the OpenOFDM equivalent

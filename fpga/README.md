@@ -40,7 +40,7 @@ All runners work from any directory; they locate `fpga/` themselves.
 | Verilator 5.020 | `/usr/bin/verilator` (default simulator) |
 | Python | `.venv/bin/python` at the repo root |
 
-Part XC7A50T-2CSG325I (`xc7a50tcsg325-2`). More detail (licensing, xsim with IP netlists) in the
+Board part XC7A50T-2CSG325I; builds close timing at -1 (`xc7a50tcsg325-1`) for margin. More detail (licensing, xsim with IP netlists) in the
 repo-root `CLAUDE.md`.
 
 ## Common commands (from the repo root)
