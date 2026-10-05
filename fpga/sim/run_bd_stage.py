@@ -30,7 +30,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # fpga/
 GOLD = os.path.join(HERE, "fixtures/frames")
 N_DATA = 216
 SRCS = ["tb/rx/rx_bit_domain_tb.v", "rtl/rx/rx_bit_domain.v", "rtl/rx/il2_deint.v", "rtl/common/sync_fifo_fwft.v",
-        "rtl/rx/header_decode.v", "rtl/common/viterbi_dec.v", "rtl/common/viterbi_dec_ovl.v", "rtl/common/viterbi_dec_soft.v", "rtl/rx/deinterleaver.v"]
+        "rtl/rx/header_decode_v3.v", "rtl/common/viterbi_dec.v", "rtl/common/viterbi_dec_ovl.v", "rtl/common/viterbi_dec_soft.v", "rtl/rx/deinterleaver.v"]
 
 
 def rows(path):

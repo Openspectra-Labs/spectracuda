@@ -16,7 +16,8 @@
 //   PREAMBLE  fft_size samples, NO cyclic prefix (it is what sync found)
 //   TRAIN     N_TRAINING slots -- all 224 occupied bins are known, so
 //             they all feed ls_chanest (CE_N_PILOT is 224, not 8)
-//   HEADER    1 slot, BPSK, -> header_decode -> payload geometry
+//   HEADER    2 slots, BPSK, protected (crc16 + conv_v27) -> header_decode_v3
+//             -> payload geometry
 //   PAYLOAD   n slots, modulation taken from the decoded header
 //
 // H IS RE-SPLIT BY A SECOND grid_extract. ls_chanest emits H for all
@@ -56,7 +57,7 @@
 `timescale 1ns / 1ps
 `include "ofdm_params.vh"
 `include "grid_params.vh"
-`include "header_params.vh"
+`include "header3_params.vh"
 `include "demap_params.vh"
 
 module rx_top #(
@@ -117,6 +118,9 @@ module rx_top #(
     output wire [4:0]                 fec0_code,
     output wire [4:0]                 fec1_code,
     output wire [2:0]                 crc_code,
+    output wire [1:0]                 dmrs_code,
+    output wire [15:0]                c2_len_bytes,
+    output wire [47:0]                user_data,
 
     // Deinterleaved payload bytes -> host (RS + CRC happen there).
     output wire [7:0]                 out_unit,
@@ -303,9 +307,11 @@ module rx_top #(
         .cfg_c2_syms(bd_cfg_c2), .cfg_dmrs_period(bd_cfg_dmrs),
         .hdr_payload_len_bits(payload_len_bits), .hdr_mod_scheme(mod_scheme),
         .hdr_fec0(fec0_code), .hdr_fec1(fec1_code), .hdr_crc(crc_code),
+        .hdr_c2_len_bytes(c2_len_bytes), .hdr_user(user_data),
         .out_valid(out_unit_valid), .out_byte(out_unit), .out_last(),
         .out_fseq(), .frame_done(frame_done),
         .st_cb_overflow(fifo_overflow), .st_unit_collision(bd_err[0]),
         .st_seq_err(bd_err[1]), .st_cb_hwm(bd_cb_hwm));
     assign hdr_valid = bd_cfg_valid;      // clk_bd domain, with the header fields
+    assign dmrs_code = bd_cfg_dmrs;
 endmodule

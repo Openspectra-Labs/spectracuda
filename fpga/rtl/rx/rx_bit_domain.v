@@ -12,7 +12,7 @@
 //
 // Inside, the input is routed by symbol type:
 //
-//   HEADER -> header_decode (unchanged) -> config publisher -> C1
+//   HEADER -> header_decode_v3 (protected header, serial Viterbi) -> config publisher -> C1
 //   DATA   -> compact coded-bit FIFO -> unpack (skid) -> viterbi_dec
 //          -> bit->byte packer -> hold -> deinterleaver -> O1
 //
@@ -41,7 +41,7 @@
 // ============================================================
 `timescale 1ns / 1ps
 `include "ofdm_params.vh"
-`include "header_params.vh"
+`include "header3_params.vh"
 
 module rx_bit_domain #(
     parameter integer LLR_W           = 1,
@@ -81,13 +81,15 @@ module rx_bit_domain #(
     output reg  [2:0]               cfg_mod,
     output reg  [7:0]               cfg_body_syms,
     output wire [7:0]               cfg_c2_syms,     // 0 until C2 exists
-    output wire [1:0]               cfg_dmrs_period, // 0 until the new header
+    output reg  [1:0]               cfg_dmrs_period, // header dmrs_period code
     // header fields for the host (valid with cfg_valid)
     output reg  [15:0]              hdr_payload_len_bits,
     output reg  [7:0]               hdr_mod_scheme,
     output reg  [4:0]               hdr_fec0,
     output reg  [4:0]               hdr_fec1,
     output reg  [2:0]               hdr_crc,
+    output reg  [15:0]              hdr_c2_len_bytes,
+    output reg  [47:0]              hdr_user,
 
     // ---- O1: deinterleaved bytes to the host ----
     output wire                     out_valid,
@@ -109,8 +111,7 @@ module rx_bit_domain #(
     wire acc_hdr = acc && (in_stype == ST_HEADER);
     wire acc_dat = acc && (in_stype == ST_DATA);
 
-    assign cfg_c2_syms     = 8'd0;
-    assign cfg_dmrs_period = 2'd0;
+    assign cfg_c2_syms     = 8'd0;      // C2 region: v2
 
     // =================================================================
     // Header path: header_decode -> config publisher
@@ -121,18 +122,21 @@ module rx_bit_domain #(
     wire [3:0]  hd_bps;
     wire [2:0]  hd_crc;
     wire [4:0]  hd_fec0, hd_fec1;
-    wire [63:0] hd_user;
+    wire [1:0]  hd_dmrs;
+    wire [15:0] hd_c2;
+    wire [47:0] hd_user;
 
-    // hard bit = sign of llr[0] (BPSK: n = 1)
-    header_decode u_hdr (
+    // hard bit = sign of llr[0] (BPSK: n = 1); Python decodes the header
+    // hard too (header_modem.demodulate)
+    header_decode_v3 u_hdr (
         .clk(clk), .rst(rst),
         .in_bit(in_llr[LLR_W-1]), .in_valid(acc_hdr),
         .in_sof(acc_hdr && in_frame_start),
-        .done(hd_done), .fields_valid(hd_valid),
+        .done(hd_done), .fields_valid(hd_valid), .crc_ok(),
         .protocol_version(hd_ver), .payload_len_bits(hd_len),
         .mod_scheme(hd_mod), .bits_per_symbol(hd_bps),
         .crc_code(hd_crc), .fec0_code(hd_fec0), .fec1_code(hd_fec1),
-        .user_data(hd_user));
+        .dmrs_code(hd_dmrs), .c2_len_bytes(hd_c2), .user_data(hd_user));
 
     reg  [1:0]  hdr_fseq;      // frame whose header is being decoded
     reg         counting, pend_valid;
@@ -150,6 +154,7 @@ module rx_bit_domain #(
             cfg_mod <= 3'd0; cfg_body_syms <= 8'd0;
             hdr_payload_len_bits <= 16'd0; hdr_mod_scheme <= 8'd0;
             hdr_fec0 <= 5'd0; hdr_fec1 <= 5'd0; hdr_crc <= 3'd0;
+            cfg_dmrs_period <= 2'd0; hdr_c2_len_bytes <= 16'd0; hdr_user <= 48'd0;
         end else begin
             if (acc_hdr && in_frame_start) hdr_fseq <= in_fseq;
 
@@ -172,6 +177,8 @@ module rx_bit_domain #(
                     hdr_payload_len_bits <= hd_len;
                     hdr_mod_scheme <= hd_mod;
                     hdr_fec0 <= hd_fec0; hdr_fec1 <= hd_fec1; hdr_crc <= hd_crc;
+                    cfg_dmrs_period <= hd_dmrs;
+                    hdr_c2_len_bytes <= hd_c2; hdr_user <= hd_user;
                 end else begin
                     sym_acc <= sym_acc + bits_per_sym;
                     n_sym   <= n_sym + 1'b1;

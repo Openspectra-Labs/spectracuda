@@ -1,5 +1,9 @@
 """Push one Python-generated frame through rx_top.v and score the result.
 
+Reference: golden_ref_v3 (the v3 format at the current step: protected
+2-symbol header, 4-bit soft "thresh_wq", IL2 none, no DMRS). The old
+uncoded-header flow (golden_ref.py, ad0a396) is retired from the RX chain.
+
 Uses an FPGA-ONLY config: no rs_m8, no crc16. Those run on the host
 (rundown.md section 2), so including them would score the RTL against a
 chain it does not implement. Dropping them also makes the decode order
@@ -20,14 +24,13 @@ import sys
 
 import numpy as np
 
-# The pinned golden model, NOT the working-tree spectracuda -- see golden_ref.py.
+# The pinned golden model, NOT the working-tree spectracuda -- see golden_ref_v3.py.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import golden_ref  # noqa: E402
+import golden_ref_v3 as golden_ref  # noqa: E402
 golden_ref.use()
 
 from spectracuda.fec.fec import FEC                      # noqa: E402
 from spectracuda.interleaver.base import _PermutationInterleaverBase  # noqa: E402
-from spectracuda.pipeline import Ofdm                    # noqa: E402
 from spectracuda.sim import Channel                      # noqa: E402
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # fpga/
@@ -39,7 +42,7 @@ SRCS = ["tb/rx/rx_top_tb.v", "rtl/rx/rx_top.v", "rtl/rx/rx_time_domain.v", "rtl/
         "rtl/rx/cfo_estimate.v", "rtl/rx/cfo_correct.v", "rtl/rx/cordic_rot.v",
         "rtl/rx/cordic_vec.v", "rtl/rx/cp_fft.v", "rtl/rx/grid_extract.v",
         "rtl/rx/ls_chanest.v", "rtl/rx/mmse_eq.v", "rtl/rx/pilot_cpe.v",
-        "rtl/rx/header_decode.v", "rtl/rx/demapper.v", "rtl/rx/demapper_soft.v", "rtl/rx/llr_weight.v", "rtl/common/viterbi_dec.v", "rtl/common/viterbi_dec_ovl.v", "rtl/common/viterbi_dec_soft.v",
+        "rtl/rx/header_decode_v3.v", "rtl/rx/demapper.v", "rtl/rx/demapper_soft.v", "rtl/rx/llr_weight.v", "rtl/common/viterbi_dec.v", "rtl/common/viterbi_dec_ovl.v", "rtl/common/viterbi_dec_soft.v",
         "rtl/rx/deinterleaver.v", "tb/rx/stubs/xfft_256.v"]
 
 
@@ -48,6 +51,7 @@ def capture(ofdm, rx):
     RTL is scored at: the Viterbi input and the deinterleaver output."""
     seen = {}
     o_fec, o_int = FEC.decode, _PermutationInterleaverBase.decode
+    o_soft = FEC.decode_soft
 
     # Every call is RECORDED, not just the first. With a coded header
     # (spectracuda e374fdf and later) conv_v27 runs for the header too,
@@ -59,6 +63,13 @@ def capture(ofdm, rx):
         seen.setdefault(f"fec_out_{self.scheme}", []).append(np.array(out, copy=True))
         return out
 
+    # soft_decision=True: the payload's fec1 goes through decode_soft
+    def soft_hook(self, soft):
+        out = o_soft(self, soft)
+        seen.setdefault(f"fec_in_{self.scheme}", []).append(np.array(soft, copy=True))
+        seen.setdefault(f"fec_out_{self.scheme}", []).append(np.array(out, copy=True))
+        return out
+
     def int_hook(self, bits):
         out = o_int(self, bits)
         seen.setdefault("deint_in", []).append(np.array(bits, copy=True))
@@ -66,10 +77,12 @@ def capture(ofdm, rx):
         return out
 
     FEC.decode, _PermutationInterleaverBase.decode = fec_hook, int_hook
+    FEC.decode_soft = soft_hook
     try:
         res = ofdm.rx_process(rx)
     finally:
         FEC.decode, _PermutationInterleaverBase.decode = o_fec, o_int
+        FEC.decode_soft = o_soft
     return res, seen
 
 
@@ -100,18 +113,7 @@ def main() -> None:
                     help="phase-noise RMS in radians per sample (Wiener walk)")
     a = ap.parse_args()
 
-    ofdm = Ofdm(
-        fft_size=256, cp_len=32,          # cp_fft
-        n_data=216, n_pilot=8,            # grid_extract
-        sync="schmidl_cox",               # sync_detect
-        cfo="schmidl_cox",                # cfo_correct
-        channel_estimator="ls",           # chan_est
-        equalizer="mmse",                 # equalizer
-        modem=a.modem,                    # demapper
-        fec1="conv_v27",                  # viterbi
-        interleaver="block",              # deinterleaver
-        interleaver_kwargs={"unit_bits": 8},
-    )
+    ofdm = golden_ref.ofdm(a.modem)
 
     rng = np.random.default_rng(a.seed)
     bits = rng.integers(0, 2, size=(1, a.bits)).astype("uint8")
@@ -164,13 +166,20 @@ def main() -> None:
               f"not an RTL failure")
         sys.exit(2)
 
+    # The protected header is conv_v27 too and is decoded FIRST (268 wire
+    # bits); the payload is the second call.
+    hdr_wire = ofdm.header_codec.wire_len_bits
+    fecs = seen.get("fec_in_conv_v27", [])
+    if len(fecs) == 2 and np.asarray(fecs[0]).shape[-1] == hdr_wire:
+        seen["fec_in_conv_v27"] = fecs[1:]
+
     def single(key):
         calls = seen.get(key, [])
         if len(calls) != 1:
             raise SystemExit(
                 f"run_frame: expected exactly one {key} call (the payload), "
                 f"got {len(calls)}. The Python reference is not the frame "
-                f"format this RTL implements -- see golden_ref.py.")
+                f"format this RTL implements -- see golden_ref_v3.py.")
         return calls[0]
 
     enc = single("fec_in_conv_v27").ravel().size

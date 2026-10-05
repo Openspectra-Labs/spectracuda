@@ -1,6 +1,6 @@
 `include "ofdm_params.vh"
 `include "grid_params.vh"
-`include "header_params.vh"
+`include "header3_params.vh"
 // ============================================================
 // rx_freq_domain_tb.v -- standalone test of the frequency-domain stage
 //
@@ -256,7 +256,7 @@ module rx_freq_domain_tb;
             if (out_fe) last_fe_cyc = cyc;
             // a frame's header ends on its LAST header symbol (v3: 2 symbols)
             if (out_stype == 3'd1 && out_se &&
-                out_sym == 8'(`N_TRAINING + `HDR_TOTAL_SLOTS / `N_DATA - 1)) begin
+                out_sym == 8'(`N_TRAINING + `HDR3_SYMBOLS - 1)) begin
                 hdr_end_cyc[n_hdr_end] = cyc;
                 n_hdr_end = n_hdr_end + 1;
             end

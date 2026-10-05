@@ -37,6 +37,9 @@ module rx_top_tb;
     wire [7:0]  mod_scheme, out_unit;
     wire [4:0]  fec0_code, fec1_code;
     wire [2:0]  crc_code;
+    wire [1:0]  dmrs_code;
+    wire [15:0] c2_len_bytes;
+    wire [47:0] user_data;
 
     rx_top dut (
         .cfg_encoded_bits(16'd`RXT_ENC_BITS), .cfg_di_units(13'd`RXT_DI_UNITS),
@@ -44,7 +47,8 @@ module rx_top_tb;
         .clk(clk), .rst(rst), .clk_bd(clk_bd), .in_i(in_i), .in_q(in_q), .in_valid(in_valid),
         .hdr_valid(hdr_valid), .payload_len_bits(payload_len_bits),
         .mod_scheme(mod_scheme), .fec0_code(fec0_code), .fec1_code(fec1_code),
-        .crc_code(crc_code), .out_unit(out_unit),
+        .crc_code(crc_code), .dmrs_code(dmrs_code), .c2_len_bytes(c2_len_bytes),
+        .user_data(user_data), .out_unit(out_unit),
         .out_unit_valid(out_unit_valid), .frame_done(frame_done),
         .fifo_overflow(fifo_ovf),
         .fd_err(fd_err), .fd_b1_hwm(fd_b1_hwm), .fd_b2_hwm(fd_b2_hwm),
@@ -74,8 +78,9 @@ module rx_top_tb;
         if (!rst) begin
             if (hdr_valid && !hdr_seen) begin
                 hdr_seen <= 1'b1;
-                $fwrite(fd, "%0d %0d %0d %0d %0d\n", payload_len_bits,
-                        mod_scheme, crc_code, fec0_code, fec1_code);
+                $fwrite(fd, "%0d %0d %0d %0d %0d %0d %0d %012x\n", payload_len_bits,
+                        mod_scheme, crc_code, fec0_code, fec1_code, dmrs_code,
+                        c2_len_bytes, user_data);
             end
             if (out_unit_valid) begin
                 $fwrite(fu, "%0d\n", out_unit);

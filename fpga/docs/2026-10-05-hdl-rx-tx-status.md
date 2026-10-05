@@ -4,6 +4,30 @@ Branch `HDL_SPECTRA`. Target part XC7A50T (Artix-7). Clocks: 100 MHz
 (time + frequency domain), 125 MHz (bit domain). All resource numbers are
 Vivado 2025.2 placed-and-routed, out of context, RX only unless stated.
 
+## 0. Update, later 2026-10-05: step 1 (protected header) done in sim
+
+RX and TX now use the v3 protected header (Python reference
+`fpga/sim/golden_ref_v3.py`, acb8434: 2 BPSK header symbols, crc16 +
+conv_v27, IL2 none, no DMRS, 4-bit soft "thresh_wq"). The old `ad0a396`
+flow is retired from the RX/TX harnesses.
+
+- `rtl/rx/header_decode_v3.v`: serial header Viterbi, 8 states per clock
+  (LUT-RAM path metrics, survivors in one RAMB18, 2-clock traceback).
+  80/80 vs `HeaderCodec.decode_bits` (clean, 3-bit errors, heavy
+  corruption, bad codes). Config is published ~1,360 clocks (~11 us) after
+  the last header item.
+- TX: header coded on the capture side; `cfg_user` is 6 bytes.
+- Results: TX bit 36/36, TX top 3/3 + Python RX 6/6, TX->RX loopback 5/5,
+  `run_frame_v3.py` 13/13 (bytes == Python at every SNR), rate matrix
+  45/45, fixtures re-captured (7/7), FD 87/87, BD 44/44. B1 high-water at
+  40 Msps (C = 2.5) is 256 / 1280.
+- Seen, not fixed: below ~15 dB SNR the RTL's FFT window can sit 2-5
+  samples from Python's (both inside the CP). Bytes still match; the 4-bit
+  soft values then differ, through the per-subcarrier weight.
+- Still to verify in Vivado: LUT and timing of the new decoder, sc_sync S0b
+  gain, soft block size (694 vs 500).
+- Next: step 1b-IL2 (interleaver2 on), then step 2 DMRS.
+
 ## 1. Where we are
 
 **Works and tested:** RX and TX in the *old* frame format (Python reference

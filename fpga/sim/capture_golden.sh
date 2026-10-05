@@ -4,13 +4,13 @@
 #
 # Each case runs at C=1 and C=10; every dump (i1, i2, c1, o1, stimulus)
 # must be byte-identical between the two (Rule 0) and the run must be
-# bit-exact against the pinned Python reference. Only then is the C=1 set
+# bit-exact against the pinned Python reference (golden_ref_v3). Only then is the C=1 set
 # stored, with SHA256SUMS.
 #
 # Needs the pre-refactor hierarchy (tb/rx/capture_taps.vh). Run once, commit
 # fixtures/frames/; the refactored stages are checked against it.
 #
-#   fpga/sim/setup_ref.sh && fpga/sim/capture_golden.sh
+#   fpga/sim/capture_golden.sh     (needs fpga/refs/spectracuda_ref_v3)
 HERE="$(cd "$(dirname "$0")/.." && pwd)"; cd "$HERE"  # fpga/
 PY="${PY:-$(cd .. && pwd)/.venv/bin/python}"
 TMP=build/fixtures/frames_tmp; rm -rf "$TMP"; mkdir -p "$TMP"

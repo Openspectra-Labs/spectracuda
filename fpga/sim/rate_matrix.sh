@@ -2,10 +2,10 @@
 # Rate-invariance matrix (fpga/docs/rx_modular_architecture.md, Rule 0 / H11).
 #
 # Every frame config at every clocks-per-sample ratio C. Each run must be
-# bit-exact against the pinned Python reference (golden_ref.py), AND its
+# bit-exact against the pinned Python reference (golden_ref_v3.py), AND its
 # FFT output (I1) must be bit-identical to the same config at C=1.
 #
-#   fpga/sim/setup_ref.sh          # once
+#   (needs fpga/refs/spectracuda_ref_v3, see golden_ref_v3.py)
 #   fpga/sim/rate_matrix.sh        # ~25 min, results in build/rate_matrix/
 #
 # Exit status 0 only if every run passes both checks.

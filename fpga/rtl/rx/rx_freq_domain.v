@@ -66,7 +66,7 @@
 `timescale 1ns / 1ps
 `include "ofdm_params.vh"
 `include "grid_params.vh"
-`include "header_params.vh"
+`include "header3_params.vh"
 `include "demap_params.vh"
 
 module rx_freq_domain #(
@@ -134,7 +134,7 @@ module rx_freq_domain #(
     localparam integer N_DATA  = `N_DATA;
     localparam integer N_PILOT = `N_PILOT;
     localparam integer N_TRAIN = `N_TRAINING;
-    localparam integer N_HDR   = `HDR_TOTAL_SLOTS / `N_DATA;  // header symbols
+    localparam integer N_HDR   = `HDR3_SYMBOLS;               // header symbols (2)
     localparam integer BODY0   = N_TRAIN + N_HDR;             // first body sym_idx
     localparam [7:0]   SC_DLAST = 8'(N_DATA - 1);
     localparam [7:0]   SC_PLAST = 8'(N_PILOT - 1);
@@ -458,7 +458,9 @@ module rx_freq_domain #(
     // cm_level counts every DATA item inside CPE (stored + head).
     wire hq_pop = hq_hv && (cm_level == 0) && !cpe_ov;
 
-    sync_fifo_fwft #(.WIDTH(HQ_W), .DEPTH(256)) u_hdrq (
+    // Holds a whole header (N_HDR x 216 items) in the worst case: every item
+    // of it equalized while an older frame's data still fills CPE.
+    sync_fifo_fwft #(.WIDTH(HQ_W), .DEPTH(512)) u_hdrq (
         .clk(clk), .rst(rst),
         .push(eqd_valid && (ed_st == ST_HEADER)),
         .push_data({eqd_re, eqd_im, ed_sym, ed_fq, ed_sc}),

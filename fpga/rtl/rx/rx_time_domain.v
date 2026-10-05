@@ -1,7 +1,7 @@
 `timescale 1ns / 1ps
 `include "ofdm_params.vh"
 `include "grid_params.vh"
-`include "header_params.vh"
+`include "header3_params.vh"
 `include "demap_params.vh"
 
 // ============================================================
@@ -63,6 +63,7 @@ module rx_time_domain #(
     localparam integer CP_LEN     = `CP_LEN;
     localparam integer SLOT_LEN   = `SLOT_LEN;
     localparam integer N_TRAINING = `N_TRAINING;
+    localparam integer N_HDR      = `HDR3_SYMBOLS;   // protected header: 2 BPSK symbols
     localparam integer LAG        = `SC_LAG;
 
     // ---------------------------------------------------------------
@@ -80,7 +81,7 @@ module rx_time_domain #(
     wire [BUF_W-1:0] fs_index;
 
     localparam integer FRAME_LEN =
-        FFT_SIZE + (N_TRAINING + 1 + MAX_PAYLOAD_SYM) * SLOT_LEN;
+        FFT_SIZE + (N_TRAINING + N_HDR + MAX_PAYLOAD_SYM) * SLOT_LEN;
 
     frame_sync #(.SAMPLE_W(SAMPLE_W), .ACC_W(ACC_W), .BUF_W(BUF_W),
                  .FRAME_LEN(FRAME_LEN)) u_fs (
@@ -188,7 +189,10 @@ module rx_time_domain #(
                 end else slot_idx <= slot_idx + 1'b1;
             end else ph_cnt <= ph_cnt + 1'b1;
             PH_HDR: if (slot_last) begin
-                ph_cnt <= 16'd0; slot_idx <= 8'd0; phase <= PH_PAY;
+                ph_cnt <= 16'd0;
+                if (slot_idx == 8'(N_HDR - 1)) begin
+                    phase <= PH_PAY; slot_idx <= 8'd0;
+                end else slot_idx <= slot_idx + 1'b1;
             end else ph_cnt <= ph_cnt + 1'b1;
             PH_PAY: if (slot_last) begin
                 ph_cnt <= 16'd0;

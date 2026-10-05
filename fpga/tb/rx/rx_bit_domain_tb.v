@@ -73,7 +73,7 @@ module rx_bit_domain_tb;
         .cfg_mod(cfg_mod), .cfg_body_syms(cfg_body), .cfg_c2_syms(cfg_c2),
         .cfg_dmrs_period(cfg_dmrs),
         .hdr_payload_len_bits(h_len), .hdr_mod_scheme(h_mod),
-        .hdr_fec0(h_f0), .hdr_fec1(h_f1), .hdr_crc(h_crc),
+        .hdr_fec0(h_f0), .hdr_fec1(h_f1), .hdr_crc(h_crc), .hdr_c2_len_bytes(), .hdr_user(),
         .out_valid(out_valid), .out_byte(out_byte), .out_last(out_last),
         .out_fseq(out_fseq), .frame_done(frame_done),
         .st_cb_overflow(cb_ovf), .st_unit_collision(unit_col),

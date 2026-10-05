@@ -21,6 +21,7 @@ import run_frame as rf  # RX sources, guard length, rx_top_tb include convention
 
 CASES = [(64, "qpsk"), (2000, "qam16"), (16384, "qam64"), (512, "qam64"), (8, "qpsk")]
 CODE = {"qpsk": 1, "qam16": 2, "qam64": 3}
+USER = "0123456789ab"        # six header user bytes (v3)
 
 build = HERE / "build" / f"loopback_{uuid.uuid4().hex[:12]}"
 build.mkdir(parents=True)
@@ -44,7 +45,7 @@ def one(idx, bits, mod):
     d = build / f"case{idx}"
     d.mkdir()
     payload = np.random.default_rng(1000 + idx).integers(0, 256, bits // 8)
-    (d / "input.txt").write_text(f"{bits} {CODE[mod]} 0123456789abcdef {idx % 4} {len(payload)}\n" +
+    (d / "input.txt").write_text(f"{bits} {CODE[mod]} {USER} {idx % 4} {len(payload)}\n" +
                                  "".join(f"{int(b)}\n" for b in payload))
     r = subprocess.run([str(build / "txobj/tx_top_tb"), f"+input={d/'input.txt'}", f"+dump={d/'tx_iq.txt'}"],
                        cwd=HERE, capture_output=True, text=True, timeout=120)
@@ -75,7 +76,9 @@ def one(idx, bits, mod):
         (d / "rx_compile.log").write_text(r.stdout + r.stderr)
         return False, "RX compile failed"
     subprocess.run([str(d / "rxobj/rxsim")], cwd=RTL, capture_output=True, text=True, check=True)
-    hdr = [int(x) for x in (d / "hdr.txt").read_text().split()]
+    hdr = (d / "hdr.txt").read_text().split()
+    user_rx = hdr[7] if len(hdr) >= 8 else None
+    hdr = [int(x) for x in hdr[:7]]
     vals, status = [], {}
     for line in (d / "units.txt").read_text().splitlines():
         t = line.split()
@@ -85,7 +88,7 @@ def one(idx, bits, mod):
             status[t[0]] = [int(x) for x in t[1:]]
         else:
             vals.append(int(t[0]))
-    ok_hdr = len(hdr) >= 2 and hdr[0] == bits and hdr[1] == CODE[mod]
+    ok_hdr = len(hdr) >= 2 and hdr[0] == bits and hdr[1] == CODE[mod] and user_rx == USER
     ok_bytes = vals == [int(b) for b in payload]
     ok_stat = status.get("OVF") == [0] and status.get("FD", [1])[0] == 0 and status.get("BD", [1])[0] == 0
     ok = ok_hdr and ok_bytes and ok_stat

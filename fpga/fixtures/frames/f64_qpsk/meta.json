@@ -6,12 +6,12 @@
  "snr": null,
  "seed": 0,
  "cps": 1.0,
- "nsamp": 1520,
+ "nsamp": 1808,
  "cfg_encoded_bits": 140,
  "cfg_di_units": 8,
  "cfg_di_rows": 3,
  "cfg_di_cols": 3,
- "python_ref": "ad0a396",
+ "python_ref": "acb8434",
  "rtl_matches_python": true,
- "measured_evm": 0.0009990852558985353
+ "measured_evm": 0.000999039737507701
 }
