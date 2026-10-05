@@ -21,7 +21,7 @@ host. Current state and the comparison with OpenOFDM:
 | `vivado/`, `vivado/tx/` | Synthesis / implementation tcl and constraints (`.xdc`) |
 | `fixtures/frames/` | Captured full-frame interface dumps for the stage testbenches |
 | `fixtures/blocks/` | Per-block golden vectors |
-| `docs/` | `rundown.md` (start here), RX architecture, status, TX docs |
+| `docs/` | `modem-system-design.md` (the big picture), `rundown.md`, RX architecture, status, TX docs |
 | `refs/` | Pinned Python reference worktrees (ignored; `sim/setup_ref.sh`) |
 | `build/` | All generated output (ignored) |
 
