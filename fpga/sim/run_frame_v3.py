@@ -244,7 +244,8 @@ def main():
     for c, (ok, msg) in zip(cases, res):
         npass += ok
         print(f"{'PASS' if ok else 'FAIL'} {c[0]:>6} {c[1]:6s} dmrs={c[2]:<2} cfo={c[3]:<6} snr={c[4]} C={c[5]}: {msg}")
-    json.dump(dict(ref=REF, cases=[list(map(str, c)) for c in cases], passed=[r[0] for r in res]),
+    json.dump(dict(ref=REF, cases=[list(map(str, c)) for c in cases], passed=[r[0] for r in res],
+                   detail=[r[1] for r in res]),
               open(os.path.join(root, "results.json"), "w"), indent=1)
     print(f"{npass}/{len(cases)} v3 RX cases passed; {os.path.relpath(root, HERE)}")
     raise SystemExit(0 if npass == len(cases) else 1)

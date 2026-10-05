@@ -198,8 +198,8 @@ def main():
             for i in info:
                 print(f"        {i}")
     print(f"\n{len(tests) - fails}/{len(tests)} passed")
-    print(f"max B1 occupancy over all positive tests: {worst_b1} of 1280 "
-          f"({100.0 * worst_b1 / 1280:.0f}%); max B2: {worst_b2} of 512; "
+    print(f"max B1 occupancy over all positive tests: {worst_b1} of 2048 "
+          f"({100.0 * worst_b1 / 2048:.0f}%); max B2: {worst_b2} of 512; "
           f"header queue actually held a header in {hq_seen} test(s)")
     if not a.keep and fails == 0:
         shutil.rmtree(wdir, ignore_errors=True)

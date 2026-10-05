@@ -101,8 +101,9 @@ def one(idx, bits, mod, dm):
 results = {}
 for idx, (bits, mod, dm) in enumerate(CASES):
     ok, msg = one(idx, bits, mod, dm)
-    results[f"{bits}_{mod}_d{dm}"] = ok
+    results[f"{bits}_{mod}_d{dm}"] = dict(passed=ok, detail=msg)
     print(f"{'PASS' if ok else 'FAIL'} {bits:>6} bits {mod:6s} dmrs={dm:<2} {msg}")
 (build / "results.json").write_text(json.dumps(results, indent=2) + "\n")
-print(f"{sum(results.values())}/{len(results)} loopback cases passed; {build.relative_to(HERE)}")
-raise SystemExit(0 if all(results.values()) else 1)
+npass = sum(r["passed"] for r in results.values())
+print(f"{npass}/{len(results)} loopback cases passed; {build.relative_to(HERE)}")
+raise SystemExit(0 if npass == len(results) else 1)

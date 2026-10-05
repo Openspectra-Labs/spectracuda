@@ -1,0 +1,72 @@
+{
+  "python_ref": "acb8434ba0f5941943c0740cac4026686a1ca0f1",
+  "passed": true,
+  "runs": {
+    "normal": true,
+    "underrun_frame2": true,
+    "bad_symbol_frame3": true
+  },
+  "python_rx": {
+    "(8, 'qam64', 0)": true,
+    "(64, 'qpsk', 16)": true,
+    "(2000, 'qam16', 16)": true,
+    "(16384, 'qam64', 16)": true,
+    "(512, 'qpsk', 0)": true,
+    "(16, 'qam64', 32)": true,
+    "(30000, 'qam16', 32)": true,
+    "(60000, 'qam64', 64)": true
+  },
+  "oracle": "floating inverse DFT, quantized input; NOT vendor bit-accurate model",
+  "cases": [
+    [
+      8,
+      "qam64",
+      0
+    ],
+    [
+      64,
+      "qpsk",
+      16
+    ],
+    [
+      2000,
+      "qam16",
+      16
+    ],
+    [
+      16384,
+      "qam64",
+      16
+    ],
+    [
+      512,
+      "qpsk",
+      0
+    ],
+    [
+      16,
+      "qam64",
+      32
+    ],
+    [
+      30000,
+      "qam16",
+      32
+    ],
+    [
+      60000,
+      "qam64",
+      64
+    ]
+  ],
+  "rtl_sha256": {
+    "rtl/tx/tx_bit_domain.v": "2235cb42cd546af7d6466dc5dae4b62b07c8edce64df693e5f55d1be63a9c9e2",
+    "rtl/tx/tx_freq_domain.v": "5c807cfaa9d60a5286d4346500dbefe2c35a25f900ff51de80c6e11f7d91f755",
+    "rtl/tx/tx_ifft_engine.v": "6dbcf4ff6b30b99ce05ca57633d15929946bf17b65bb0bc6d2743bbe64918a61",
+    "rtl/tx/tx_stream_cdc.v": "992ea2d082477031f47e91b187cab9b2309eb23efc800c7a81564b1c4b956e90",
+    "rtl/tx/tx_time_domain.v": "8b060caad29b8587d5a114051071f8a91630cdf29c3838e3aa9a5e5b333e8577",
+    "rtl/tx/tx_top.v": "1057f744d52919fb981eac756bcb4c5f2dfd968962e8a05e7866a4b2977df0f2",
+    "tb/tx/tx_xfft_256_model.v": "ecd9d66a943ad97f4671644df369696cd526124f68f4c742923d924c8dbd1c4f",
+    "tb/tx/tx_top_tb.v": "025b8e2f2dadff8e56a050c59c33fa1dba7e20d1afc6443490d08fccaa39cdab"
+  }
+}

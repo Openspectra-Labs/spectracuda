@@ -1,0 +1,331 @@
+{
+  "python_ref": "acb8434ba0f5941943c0740cac4026686a1ca0f1",
+  "rtl_sha256": {
+    "rtl/tx/tx_bit_domain.v": "2235cb42cd546af7d6466dc5dae4b62b07c8edce64df693e5f55d1be63a9c9e2",
+    "tb/tx/tx_bit_domain_tb.v": "ba7eca04bb75c12bd9e7f97c0b4112acd7b2de1b39c1d3eaa9cccde8e3f89687"
+  },
+  "results": [
+    {
+      "bits": 8,
+      "mod": "qpsk",
+      "stall": 0,
+      "passed": true,
+      "log": "build/4d21fd52b504/8_qpsk_d0_stall0.log"
+    },
+    {
+      "bits": 8,
+      "mod": "qpsk",
+      "stall": 1,
+      "passed": true,
+      "log": "build/4d21fd52b504/8_qpsk_d0_stall1.log"
+    },
+    {
+      "bits": 8,
+      "mod": "qam16",
+      "stall": 0,
+      "passed": true,
+      "log": "build/4d21fd52b504/8_qam16_d16_stall0.log"
+    },
+    {
+      "bits": 8,
+      "mod": "qam16",
+      "stall": 1,
+      "passed": true,
+      "log": "build/4d21fd52b504/8_qam16_d16_stall1.log"
+    },
+    {
+      "bits": 8,
+      "mod": "qam64",
+      "stall": 0,
+      "passed": true,
+      "log": "build/4d21fd52b504/8_qam64_d32_stall0.log"
+    },
+    {
+      "bits": 8,
+      "mod": "qam64",
+      "stall": 1,
+      "passed": true,
+      "log": "build/4d21fd52b504/8_qam64_d32_stall1.log"
+    },
+    {
+      "bits": 16,
+      "mod": "qpsk",
+      "stall": 0,
+      "passed": true,
+      "log": "build/4d21fd52b504/16_qpsk_d64_stall0.log"
+    },
+    {
+      "bits": 16,
+      "mod": "qpsk",
+      "stall": 1,
+      "passed": true,
+      "log": "build/4d21fd52b504/16_qpsk_d64_stall1.log"
+    },
+    {
+      "bits": 16,
+      "mod": "qam16",
+      "stall": 0,
+      "passed": true,
+      "log": "build/4d21fd52b504/16_qam16_d0_stall0.log"
+    },
+    {
+      "bits": 16,
+      "mod": "qam16",
+      "stall": 1,
+      "passed": true,
+      "log": "build/4d21fd52b504/16_qam16_d0_stall1.log"
+    },
+    {
+      "bits": 16,
+      "mod": "qam64",
+      "stall": 0,
+      "passed": true,
+      "log": "build/4d21fd52b504/16_qam64_d16_stall0.log"
+    },
+    {
+      "bits": 16,
+      "mod": "qam64",
+      "stall": 1,
+      "passed": true,
+      "log": "build/4d21fd52b504/16_qam64_d16_stall1.log"
+    },
+    {
+      "bits": 64,
+      "mod": "qpsk",
+      "stall": 0,
+      "passed": true,
+      "log": "build/4d21fd52b504/64_qpsk_d32_stall0.log"
+    },
+    {
+      "bits": 64,
+      "mod": "qpsk",
+      "stall": 1,
+      "passed": true,
+      "log": "build/4d21fd52b504/64_qpsk_d32_stall1.log"
+    },
+    {
+      "bits": 64,
+      "mod": "qam16",
+      "stall": 0,
+      "passed": true,
+      "log": "build/4d21fd52b504/64_qam16_d64_stall0.log"
+    },
+    {
+      "bits": 64,
+      "mod": "qam16",
+      "stall": 1,
+      "passed": true,
+      "log": "build/4d21fd52b504/64_qam16_d64_stall1.log"
+    },
+    {
+      "bits": 64,
+      "mod": "qam64",
+      "stall": 0,
+      "passed": true,
+      "log": "build/4d21fd52b504/64_qam64_d0_stall0.log"
+    },
+    {
+      "bits": 64,
+      "mod": "qam64",
+      "stall": 1,
+      "passed": true,
+      "log": "build/4d21fd52b504/64_qam64_d0_stall1.log"
+    },
+    {
+      "bits": 512,
+      "mod": "qpsk",
+      "stall": 0,
+      "passed": true,
+      "log": "build/4d21fd52b504/512_qpsk_d16_stall0.log"
+    },
+    {
+      "bits": 512,
+      "mod": "qpsk",
+      "stall": 1,
+      "passed": true,
+      "log": "build/4d21fd52b504/512_qpsk_d16_stall1.log"
+    },
+    {
+      "bits": 512,
+      "mod": "qam16",
+      "stall": 0,
+      "passed": true,
+      "log": "build/4d21fd52b504/512_qam16_d32_stall0.log"
+    },
+    {
+      "bits": 512,
+      "mod": "qam16",
+      "stall": 1,
+      "passed": true,
+      "log": "build/4d21fd52b504/512_qam16_d32_stall1.log"
+    },
+    {
+      "bits": 512,
+      "mod": "qam64",
+      "stall": 0,
+      "passed": true,
+      "log": "build/4d21fd52b504/512_qam64_d64_stall0.log"
+    },
+    {
+      "bits": 512,
+      "mod": "qam64",
+      "stall": 1,
+      "passed": true,
+      "log": "build/4d21fd52b504/512_qam64_d64_stall1.log"
+    },
+    {
+      "bits": 2000,
+      "mod": "qpsk",
+      "stall": 0,
+      "passed": true,
+      "log": "build/4d21fd52b504/2000_qpsk_d0_stall0.log"
+    },
+    {
+      "bits": 2000,
+      "mod": "qpsk",
+      "stall": 1,
+      "passed": true,
+      "log": "build/4d21fd52b504/2000_qpsk_d0_stall1.log"
+    },
+    {
+      "bits": 2000,
+      "mod": "qam16",
+      "stall": 0,
+      "passed": true,
+      "log": "build/4d21fd52b504/2000_qam16_d16_stall0.log"
+    },
+    {
+      "bits": 2000,
+      "mod": "qam16",
+      "stall": 1,
+      "passed": true,
+      "log": "build/4d21fd52b504/2000_qam16_d16_stall1.log"
+    },
+    {
+      "bits": 2000,
+      "mod": "qam64",
+      "stall": 0,
+      "passed": true,
+      "log": "build/4d21fd52b504/2000_qam64_d32_stall0.log"
+    },
+    {
+      "bits": 2000,
+      "mod": "qam64",
+      "stall": 1,
+      "passed": true,
+      "log": "build/4d21fd52b504/2000_qam64_d32_stall1.log"
+    },
+    {
+      "bits": 16384,
+      "mod": "qpsk",
+      "stall": 0,
+      "passed": true,
+      "log": "build/4d21fd52b504/16384_qpsk_d64_stall0.log"
+    },
+    {
+      "bits": 16384,
+      "mod": "qpsk",
+      "stall": 1,
+      "passed": true,
+      "log": "build/4d21fd52b504/16384_qpsk_d64_stall1.log"
+    },
+    {
+      "bits": 16384,
+      "mod": "qam16",
+      "stall": 0,
+      "passed": true,
+      "log": "build/4d21fd52b504/16384_qam16_d0_stall0.log"
+    },
+    {
+      "bits": 16384,
+      "mod": "qam16",
+      "stall": 1,
+      "passed": true,
+      "log": "build/4d21fd52b504/16384_qam16_d0_stall1.log"
+    },
+    {
+      "bits": 16384,
+      "mod": "qam64",
+      "stall": 0,
+      "passed": true,
+      "log": "build/4d21fd52b504/16384_qam64_d16_stall0.log"
+    },
+    {
+      "bits": 16384,
+      "mod": "qam64",
+      "stall": 1,
+      "passed": true,
+      "log": "build/4d21fd52b504/16384_qam64_d16_stall1.log"
+    },
+    {
+      "bits": 60000,
+      "mod": "qam64",
+      "stall": 0,
+      "passed": true,
+      "log": "build/4d21fd52b504/60000_qam64_d16_stall0.log"
+    },
+    {
+      "bits": 60000,
+      "mod": "qam64",
+      "stall": 1,
+      "passed": true,
+      "log": "build/4d21fd52b504/60000_qam64_d16_stall1.log"
+    },
+    {
+      "bits": 60000,
+      "mod": "qam64",
+      "stall": 0,
+      "passed": true,
+      "log": "build/4d21fd52b504/60000_qam64_d64_stall0.log"
+    },
+    {
+      "bits": 60000,
+      "mod": "qam64",
+      "stall": 1,
+      "passed": true,
+      "log": "build/4d21fd52b504/60000_qam64_d64_stall1.log"
+    },
+    {
+      "bits": 30000,
+      "mod": "qam16",
+      "stall": 0,
+      "passed": true,
+      "log": "build/4d21fd52b504/30000_qam16_d32_stall0.log"
+    },
+    {
+      "bits": 30000,
+      "mod": "qam16",
+      "stall": 1,
+      "passed": true,
+      "log": "build/4d21fd52b504/30000_qam16_d32_stall1.log"
+    },
+    {
+      "bits": 1784,
+      "mod": "qpsk",
+      "stall": 0,
+      "passed": true,
+      "log": "build/4d21fd52b504/1784_qpsk_d16_stall0.log"
+    },
+    {
+      "bits": 1784,
+      "mod": "qpsk",
+      "stall": 1,
+      "passed": true,
+      "log": "build/4d21fd52b504/1784_qpsk_d16_stall1.log"
+    },
+    {
+      "bits": 1800,
+      "mod": "qpsk",
+      "stall": 0,
+      "passed": true,
+      "log": "build/4d21fd52b504/1800_qpsk_d0_stall0.log"
+    },
+    {
+      "bits": 1800,
+      "mod": "qpsk",
+      "stall": 1,
+      "passed": true,
+      "log": "build/4d21fd52b504/1800_qpsk_d0_stall1.log"
+    }
+  ]
+}

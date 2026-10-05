@@ -1,0 +1,8 @@
+f2000_qam64: OK (bit-exact vs Python; identical at C=1 and C=10; 1792 bins, 1296 LLR groups)
+f16384_qpsk: OK (bit-exact vs Python; identical at C=1 and C=10; 24576 bins, 19440 LLR groups)
+f512_qam16: OK (bit-exact vs Python; identical at C=1 and C=10; 1280 bins, 864 LLR groups)
+f64_qpsk: OK (bit-exact vs Python; identical at C=1 and C=10; 1280 bins, 864 LLR groups)
+f2000_qam64_cfo0p3: OK (bit-exact vs Python; identical at C=1 and C=10; 1792 bins, 1296 LLR groups)
+f16384_qam64_evm0p12: OK (bit-exact vs Python; identical at C=1 and C=10; 8448 bins, 6912 LLR groups)
+f16384_qam16_cfo0p2_evm0p08: OK (bit-exact vs Python; identical at C=1 and C=10; 12032 bins, 9936 LLR groups)
+EXIT 0

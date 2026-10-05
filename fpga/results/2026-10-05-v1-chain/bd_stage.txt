@@ -1,0 +1,48 @@
+PASS  f16384_qam16_cfo0p2_evm0p08 C=1 normal           CB high-water 3253 of 27648; config latency (last header item in -> publish) 1514 clk
+PASS  f16384_qam16_cfo0p2_evm0p08 C=2.5 normal         CB high-water 1 of 27648; config latency (last header item in -> publish) 1514 clk
+PASS  f16384_qam16_cfo0p2_evm0p08 C=10 normal          CB high-water 1 of 27648; config latency (last header item in -> publish) 1514 clk
+PASS  f16384_qam16_cfo0p2_evm0p08 C=1 burst            CB high-water 4752 of 27648; config latency (last header item in -> publish) 1514 clk
+PASS  f16384_qam16_cfo0p2_evm0p08 C=1 twoframes        CB high-water 7128 of 27648; config latency (last header item in -> publish) 1514 clk
+PASS  f16384_qam16_cfo0p2_evm0p08 C=10 twoframes       CB high-water 1 of 27648; config latency (last header item in -> publish) 1514 clk
+PASS  f16384_qam64_evm0p12 C=1 normal                  CB high-water 3456 of 27648; config latency (last header item in -> publish) 1500 clk
+PASS  f16384_qam64_evm0p12 C=2.5 normal                CB high-water 1 of 27648; config latency (last header item in -> publish) 1500 clk
+PASS  f16384_qam64_evm0p12 C=10 normal                 CB high-water 1 of 27648; config latency (last header item in -> publish) 1500 clk
+PASS  f16384_qam64_evm0p12 C=1 burst                   CB high-water 4126 of 27648; config latency (last header item in -> publish) 1500 clk
+PASS  f16384_qam64_evm0p12 C=1 twoframes               CB high-water 6669 of 27648; config latency (last header item in -> publish) 1500 clk
+PASS  f16384_qam64_evm0p12 C=10 twoframes              CB high-water 1 of 27648; config latency (last header item in -> publish) 1500 clk
+PASS  f16384_qpsk C=1 normal                           CB high-water 2 of 27648; config latency (last header item in -> publish) 1558 clk
+PASS  f16384_qpsk C=2.5 normal                         CB high-water 1 of 27648; config latency (last header item in -> publish) 1558 clk
+PASS  f16384_qpsk C=10 normal                          CB high-water 1 of 27648; config latency (last header item in -> publish) 1558 clk
+PASS  f16384_qpsk C=1 burst                            CB high-water 814 of 27648; config latency (last header item in -> publish) 1558 clk
+PASS  f16384_qpsk C=1 twoframes                        CB high-water 364 of 27648; config latency (last header item in -> publish) 1558 clk
+PASS  f16384_qpsk C=10 twoframes                       CB high-water 1 of 27648; config latency (last header item in -> publish) 1558 clk
+PASS  f2000_qam64 C=1 normal                           CB high-water 233 of 27648; config latency (last header item in -> publish) 1404 clk
+PASS  f2000_qam64 C=2.5 normal                         CB high-water 1 of 27648; config latency (last header item in -> publish) 1404 clk
+PASS  f2000_qam64 C=10 normal                          CB high-water 1 of 27648; config latency (last header item in -> publish) 1404 clk
+PASS  f2000_qam64 C=1 burst                            CB high-water 432 of 27648; config latency (last header item in -> publish) 1404 clk
+PASS  f2000_qam64 C=1 twoframes                        CB high-water 432 of 27648; config latency (last header item in -> publish) 1404 clk
+PASS  f2000_qam64 C=10 twoframes                       CB high-water 1 of 27648; config latency (last header item in -> publish) 1404 clk
+PASS  f2000_qam64_cfo0p3 C=1 normal                    CB high-water 233 of 27648; config latency (last header item in -> publish) 1404 clk
+PASS  f2000_qam64_cfo0p3 C=2.5 normal                  CB high-water 1 of 27648; config latency (last header item in -> publish) 1404 clk
+PASS  f2000_qam64_cfo0p3 C=10 normal                   CB high-water 1 of 27648; config latency (last header item in -> publish) 1404 clk
+PASS  f2000_qam64_cfo0p3 C=1 burst                     CB high-water 432 of 27648; config latency (last header item in -> publish) 1404 clk
+PASS  f2000_qam64_cfo0p3 C=1 twoframes                 CB high-water 432 of 27648; config latency (last header item in -> publish) 1404 clk
+PASS  f2000_qam64_cfo0p3 C=10 twoframes                CB high-water 1 of 27648; config latency (last header item in -> publish) 1404 clk
+PASS  f512_qam16 C=1 normal                            CB high-water 2 of 27648; config latency (last header item in -> publish) 1385 clk
+PASS  f512_qam16 C=2.5 normal                          CB high-water 1 of 27648; config latency (last header item in -> publish) 1385 clk
+PASS  f512_qam16 C=10 normal                           CB high-water 1 of 27648; config latency (last header item in -> publish) 1385 clk
+PASS  f512_qam16 C=1 burst                             CB high-water 2 of 27648; config latency (last header item in -> publish) 1385 clk
+PASS  f512_qam16 C=1 twoframes                         CB high-water 2 of 27648; config latency (last header item in -> publish) 1385 clk
+PASS  f512_qam16 C=10 twoframes                        CB high-water 1 of 27648; config latency (last header item in -> publish) 1385 clk
+PASS  f64_qpsk C=1 normal                              CB high-water 2 of 27648; config latency (last header item in -> publish) 1378 clk
+PASS  f64_qpsk C=2.5 normal                            CB high-water 1 of 27648; config latency (last header item in -> publish) 1378 clk
+PASS  f64_qpsk C=10 normal                             CB high-water 1 of 27648; config latency (last header item in -> publish) 1378 clk
+PASS  f64_qpsk C=1 burst                               CB high-water 2 of 27648; config latency (last header item in -> publish) 1378 clk
+PASS  f64_qpsk C=1 twoframes                           CB high-water 2 of 27648; config latency (last header item in -> publish) 1378 clk
+PASS  f64_qpsk C=10 twoframes                          CB high-water 1 of 27648; config latency (last header item in -> publish) 1378 clk
+PASS  f2000_qam64 C=1 err                              CB high-water 0 of 27648; config latency (last header item in -> publish) 1359 clk
+PASS  f16384_qpsk C=10 err                             CB high-water 0 of 27648; config latency (last header item in -> publish) 1359 clk
+
+44/44 passed
+max coded-bit FIFO occupancy: 7128 of 27648; max config latency (last header item in -> publish): 1558 clk
+EXIT 0

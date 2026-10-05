@@ -1,0 +1,112 @@
+PASS  f16384_qam16_cfo0p2_evm0p08 C=1 normal                       B1 high-water 306 of 2048, B2 high-water 2 of 512, hq_held=0
+        latency first header bin in -> first header group out: 254 clk; last input bin -> last frame_end out: 271 clk
+PASS  f16384_qam16_cfo0p2_evm0p08 C=2.5 normal                     B1 high-water 74 of 2048, B2 high-water 2 of 512, hq_held=0
+        latency first header bin in -> first header group out: 204 clk; last input bin -> last frame_end out: 271 clk
+PASS  f16384_qam16_cfo0p2_evm0p08 C=10 normal                      B1 high-water 1 of 2048, B2 high-water 2 of 512, hq_held=0
+        latency first header bin in -> first header group out: 39 clk; last input bin -> last frame_end out: 271 clk
+PASS  f16384_qam16_cfo0p2_evm0p08 C=1 stall stall=20%              B1 high-water 343 of 2048, B2 high-water 203 of 512, hq_held=0
+PASS  f16384_qam16_cfo0p2_evm0p08 C=1 delayed                      B1 high-water 812 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f16384_qam16_cfo0p2_evm0p08 C=1 wrongfseq                    B1 high-water 556 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f16384_qam16_cfo0p2_evm0p08 C=1 err                          B1 high-water 306 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f16384_qam16_cfo0p2_evm0p08 C=10 stall stall=50%             B1 high-water 1 of 2048, B2 high-water 121 of 512, hq_held=0
+PASS  f16384_qam16_cfo0p2_evm0p08 C=10 delayed                     B1 high-water 625 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f16384_qam16_cfo0p2_evm0p08 C=10 wrongfseq                   B1 high-water 369 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f16384_qam16_cfo0p2_evm0p08 C=10 err                         B1 high-water 1 of 2048, B2 high-water 1 of 512, hq_held=0
+PASS  f16384_qam64_evm0p12 C=1 normal                              B1 high-water 306 of 2048, B2 high-water 2 of 512, hq_held=0
+        latency first header bin in -> first header group out: 254 clk; last input bin -> last frame_end out: 271 clk
+PASS  f16384_qam64_evm0p12 C=2.5 normal                            B1 high-water 74 of 2048, B2 high-water 2 of 512, hq_held=0
+        latency first header bin in -> first header group out: 204 clk; last input bin -> last frame_end out: 271 clk
+PASS  f16384_qam64_evm0p12 C=10 normal                             B1 high-water 1 of 2048, B2 high-water 2 of 512, hq_held=0
+        latency first header bin in -> first header group out: 39 clk; last input bin -> last frame_end out: 271 clk
+PASS  f16384_qam64_evm0p12 C=1 stall stall=20%                     B1 high-water 343 of 2048, B2 high-water 203 of 512, hq_held=0
+PASS  f16384_qam64_evm0p12 C=1 delayed                             B1 high-water 812 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f16384_qam64_evm0p12 C=1 wrongfseq                           B1 high-water 556 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f16384_qam64_evm0p12 C=1 err                                 B1 high-water 306 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f16384_qam64_evm0p12 C=10 stall stall=50%                    B1 high-water 1 of 2048, B2 high-water 120 of 512, hq_held=0
+PASS  f16384_qam64_evm0p12 C=10 delayed                            B1 high-water 625 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f16384_qam64_evm0p12 C=10 wrongfseq                          B1 high-water 369 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f16384_qam64_evm0p12 C=10 err                                B1 high-water 1 of 2048, B2 high-water 1 of 512, hq_held=0
+PASS  f16384_qpsk C=1 normal                                       B1 high-water 306 of 2048, B2 high-water 2 of 512, hq_held=0
+        latency first header bin in -> first header group out: 254 clk; last input bin -> last frame_end out: 280 clk
+PASS  f16384_qpsk C=2.5 normal                                     B1 high-water 74 of 2048, B2 high-water 2 of 512, hq_held=0
+        latency first header bin in -> first header group out: 204 clk; last input bin -> last frame_end out: 271 clk
+PASS  f16384_qpsk C=10 normal                                      B1 high-water 1 of 2048, B2 high-water 2 of 512, hq_held=0
+        latency first header bin in -> first header group out: 39 clk; last input bin -> last frame_end out: 271 clk
+PASS  f16384_qpsk C=1 stall stall=20%                              B1 high-water 343 of 2048, B2 high-water 203 of 512, hq_held=0
+PASS  f16384_qpsk C=1 delayed                                      B1 high-water 812 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f16384_qpsk C=1 wrongfseq                                    B1 high-water 556 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f16384_qpsk C=1 err                                          B1 high-water 306 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f16384_qpsk C=10 stall stall=50%                             B1 high-water 1 of 2048, B2 high-water 122 of 512, hq_held=0
+PASS  f16384_qpsk C=10 delayed                                     B1 high-water 625 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f16384_qpsk C=10 wrongfseq                                   B1 high-water 369 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f16384_qpsk C=10 err                                         B1 high-water 1 of 2048, B2 high-water 1 of 512, hq_held=0
+PASS  f2000_qam64 C=1 normal                                       B1 high-water 306 of 2048, B2 high-water 2 of 512, hq_held=0
+        latency first header bin in -> first header group out: 254 clk; last input bin -> last frame_end out: 511 clk
+PASS  f2000_qam64 C=2.5 normal                                     B1 high-water 74 of 2048, B2 high-water 2 of 512, hq_held=0
+        latency first header bin in -> first header group out: 204 clk; last input bin -> last frame_end out: 271 clk
+PASS  f2000_qam64 C=10 normal                                      B1 high-water 1 of 2048, B2 high-water 2 of 512, hq_held=0
+        latency first header bin in -> first header group out: 39 clk; last input bin -> last frame_end out: 271 clk
+PASS  f2000_qam64 C=1 stall stall=20%                              B1 high-water 343 of 2048, B2 high-water 81 of 512, hq_held=0
+PASS  f2000_qam64 C=1 delayed                                      B1 high-water 812 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f2000_qam64 C=1 wrongfseq                                    B1 high-water 556 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f2000_qam64 C=1 err                                          B1 high-water 306 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f2000_qam64 C=10 stall stall=50%                             B1 high-water 1 of 2048, B2 high-water 113 of 512, hq_held=0
+PASS  f2000_qam64 C=10 delayed                                     B1 high-water 625 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f2000_qam64 C=10 wrongfseq                                   B1 high-water 369 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f2000_qam64 C=10 err                                         B1 high-water 1 of 2048, B2 high-water 1 of 512, hq_held=0
+PASS  f2000_qam64_cfo0p3 C=1 normal                                B1 high-water 306 of 2048, B2 high-water 2 of 512, hq_held=0
+        latency first header bin in -> first header group out: 254 clk; last input bin -> last frame_end out: 511 clk
+PASS  f2000_qam64_cfo0p3 C=2.5 normal                              B1 high-water 74 of 2048, B2 high-water 2 of 512, hq_held=0
+        latency first header bin in -> first header group out: 204 clk; last input bin -> last frame_end out: 271 clk
+PASS  f2000_qam64_cfo0p3 C=10 normal                               B1 high-water 1 of 2048, B2 high-water 2 of 512, hq_held=0
+        latency first header bin in -> first header group out: 39 clk; last input bin -> last frame_end out: 271 clk
+PASS  f2000_qam64_cfo0p3 C=1 stall stall=20%                       B1 high-water 343 of 2048, B2 high-water 81 of 512, hq_held=0
+PASS  f2000_qam64_cfo0p3 C=1 delayed                               B1 high-water 812 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f2000_qam64_cfo0p3 C=1 wrongfseq                             B1 high-water 556 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f2000_qam64_cfo0p3 C=1 err                                   B1 high-water 306 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f2000_qam64_cfo0p3 C=10 stall stall=50%                      B1 high-water 1 of 2048, B2 high-water 113 of 512, hq_held=0
+PASS  f2000_qam64_cfo0p3 C=10 delayed                              B1 high-water 625 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f2000_qam64_cfo0p3 C=10 wrongfseq                            B1 high-water 369 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f2000_qam64_cfo0p3 C=10 err                                  B1 high-water 1 of 2048, B2 high-water 1 of 512, hq_held=0
+PASS  f512_qam16 C=1 normal                                        B1 high-water 306 of 2048, B2 high-water 2 of 512, hq_held=0
+        latency first header bin in -> first header group out: 254 clk; last input bin -> last frame_end out: 575 clk
+PASS  f512_qam16 C=2.5 normal                                      B1 high-water 74 of 2048, B2 high-water 2 of 512, hq_held=0
+        latency first header bin in -> first header group out: 204 clk; last input bin -> last frame_end out: 271 clk
+PASS  f512_qam16 C=10 normal                                       B1 high-water 1 of 2048, B2 high-water 2 of 512, hq_held=0
+        latency first header bin in -> first header group out: 39 clk; last input bin -> last frame_end out: 271 clk
+PASS  f512_qam16 C=1 stall stall=20%                               B1 high-water 343 of 2048, B2 high-water 52 of 512, hq_held=0
+PASS  f512_qam16 C=1 delayed                                       B1 high-water 512 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f512_qam16 C=1 wrongfseq                                     B1 high-water 512 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f512_qam16 C=1 err                                           B1 high-water 306 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f512_qam16 C=10 stall stall=50%                              B1 high-water 1 of 2048, B2 high-water 113 of 512, hq_held=0
+PASS  f512_qam16 C=10 delayed                                      B1 high-water 512 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f512_qam16 C=10 wrongfseq                                    B1 high-water 369 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f512_qam16 C=10 err                                          B1 high-water 1 of 2048, B2 high-water 1 of 512, hq_held=0
+PASS  f64_qpsk C=1 normal                                          B1 high-water 306 of 2048, B2 high-water 2 of 512, hq_held=0
+        latency first header bin in -> first header group out: 254 clk; last input bin -> last frame_end out: 575 clk
+PASS  f64_qpsk C=2.5 normal                                        B1 high-water 74 of 2048, B2 high-water 2 of 512, hq_held=0
+        latency first header bin in -> first header group out: 204 clk; last input bin -> last frame_end out: 271 clk
+PASS  f64_qpsk C=10 normal                                         B1 high-water 1 of 2048, B2 high-water 2 of 512, hq_held=0
+        latency first header bin in -> first header group out: 39 clk; last input bin -> last frame_end out: 271 clk
+PASS  f64_qpsk C=1 stall stall=20%                                 B1 high-water 343 of 2048, B2 high-water 52 of 512, hq_held=0
+PASS  f64_qpsk C=1 delayed                                         B1 high-water 512 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f64_qpsk C=1 wrongfseq                                       B1 high-water 512 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f64_qpsk C=1 err                                             B1 high-water 306 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f64_qpsk C=10 stall stall=50%                                B1 high-water 1 of 2048, B2 high-water 113 of 512, hq_held=0
+PASS  f64_qpsk C=10 delayed                                        B1 high-water 512 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f64_qpsk C=10 wrongfseq                                      B1 high-water 369 of 2048, B2 high-water 2 of 512, hq_held=0
+PASS  f64_qpsk C=10 err                                            B1 high-water 1 of 2048, B2 high-water 1 of 512, hq_held=0
+PASS  f64_qpsk+f2000_qam64 C=1 twoframes stall=20%                 B1 high-water 1024 of 2048, B2 high-water 95 of 512, hq_held=0
+PASS  f64_qpsk+f2000_qam64 C=10 twoframes stall=50%                B1 high-water 561 of 2048, B2 high-water 209 of 512, hq_held=0
+PASS  f2000_qam64_cfo0p3+f512_qam16 C=1 twoframes stall=20%        B1 high-water 890 of 2048, B2 high-water 89 of 512, hq_held=0
+PASS  f2000_qam64_cfo0p3+f512_qam16 C=10 twoframes stall=50%       B1 high-water 625 of 2048, B2 high-water 209 of 512, hq_held=0
+PASS  f64_qpskx5 C=1 wrap5 stall=20%                               B1 high-water 1024 of 2048, B2 high-water 75 of 512, hq_held=0
+PASS  f64_qpsk+f2000_qam64 same-fseq C=1 collision                 negative test, expect=1: fseq_collision=1 hdr_no_train=0
+PASS  f64_qpsk no-training C=1 notrain                             negative test, expect=2: fseq_collision=0 hdr_no_train=1
+PASS  f64_qpskx5 C=10 wrap5 stall=50%                              B1 high-water 1 of 2048, B2 high-water 118 of 512, hq_held=0
+PASS  f64_qpsk+f2000_qam64 same-fseq C=10 collision                negative test, expect=1: fseq_collision=1 hdr_no_train=0
+PASS  f64_qpsk no-training C=10 notrain                            negative test, expect=2: fseq_collision=0 hdr_no_train=1
+
+87/87 passed
+max B1 occupancy over all positive tests: 1024 of 2048 (50%); max B2: 209 of 512; header queue actually held a header in 0 test(s)
+EXIT 0

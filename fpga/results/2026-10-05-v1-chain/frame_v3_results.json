@@ -1,0 +1,149 @@
+{
+ "ref": "acb8434ba0f5941943c0740cac4026686a1ca0f1",
+ "cases": [
+  [
+   "64",
+   "qpsk",
+   "0",
+   "0.0",
+   "None",
+   "1.0"
+  ],
+  [
+   "2000",
+   "qam16",
+   "16",
+   "0.0",
+   "None",
+   "1.0"
+  ],
+  [
+   "16384",
+   "qam64",
+   "16",
+   "0.0",
+   "None",
+   "1.0"
+  ],
+  [
+   "8000",
+   "qpsk",
+   "32",
+   "0.0",
+   "None",
+   "1.0"
+  ],
+  [
+   "24000",
+   "qam16",
+   "64",
+   "0.0",
+   "None",
+   "2.5"
+  ],
+  [
+   "16384",
+   "qam64",
+   "16",
+   "0.003",
+   "30.0",
+   "1.0"
+  ],
+  [
+   "8000",
+   "qam16",
+   "16",
+   "-0.002",
+   "25.0",
+   "2.5"
+  ],
+  [
+   "4000",
+   "qpsk",
+   "16",
+   "0.001",
+   "15.0",
+   "10.0"
+  ],
+  [
+   "30000",
+   "qam64",
+   "32",
+   "0.0",
+   "35.0",
+   "2.5"
+  ],
+  [
+   "512",
+   "qam64",
+   "0",
+   "0.0",
+   "None",
+   "5.0"
+  ],
+  [
+   "8000",
+   "qam16",
+   "16",
+   "0.0",
+   "12.0",
+   "1.0"
+  ],
+  [
+   "8000",
+   "qpsk",
+   "16",
+   "0.001",
+   "6.0",
+   "2.5"
+  ],
+  [
+   "16384",
+   "qam64",
+   "16",
+   "0.0",
+   "20.0",
+   "20.0"
+  ],
+  [
+   "60000",
+   "qam64",
+   "64",
+   "0.0",
+   "None",
+   "2.5"
+  ]
+ ],
+ "passed": [
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true
+ ],
+ "detail": [
+  "hdr=ok bytes 8/8 vs_python== bd_exact=True crc/rs=[1, 1] llr 864/864 identical 100.00% within1 100.000% scale 1.000 vs_sent_err=0 B1hwm=512 status={'ST': [1, 1], 'OVF': [0], 'FD': [0, 512, 2], 'BD': [0, 2]}",
+  "hdr=ok bytes 250/250 vs_python== bd_exact=True crc/rs=[1, 1] llr 5184/5184 identical 100.00% within1 100.000% scale 1.000 vs_sent_err=0 B1hwm=1189 status={'ST': [1, 1], 'OVF': [0], 'FD': [0, 1189, 2], 'BD': [0, 216]}",
+  "hdr=ok bytes 2048/2048 vs_python== bd_exact=True crc/rs=[1, 1] llr 38880/38880 identical 100.00% within1 100.000% scale 1.000 vs_sent_err=0 B1hwm=1264 status={'ST': [1, 1], 'OVF': [0], 'FD': [0, 1264, 2], 'BD': [0, 3024]}",
+  "hdr=ok bytes 1000/1000 vs_python== bd_exact=True crc/rs=[1, 1] llr 19008/19008 identical 100.00% within1 100.000% scale 1.000 vs_sent_err=0 B1hwm=1248 status={'ST': [1, 1], 'OVF': [0], 'FD': [0, 1248, 2], 'BD': [0, 2]}",
+  "hdr=ok bytes 3000/3000 vs_python== bd_exact=True crc/rs=[1, 1] llr 55296/55296 identical 100.00% within1 100.000% scale 1.000 vs_sent_err=0 B1hwm=342 status={'ST': [1, 1], 'OVF': [0], 'FD': [0, 342, 2], 'BD': [0, 2]}",
+  "hdr=ok bytes 2048/2048 vs_python== bd_exact=True crc/rs=[1, 1] llr 38880/38880 identical 96.23% within1 100.000% scale 1.009 vs_sent_err=0 B1hwm=1264 status={'ST': [1, 1], 'OVF': [0], 'FD': [0, 1264, 2], 'BD': [0, 3024]}",
+  "hdr=ok bytes 1000/1000 vs_python== bd_exact=True crc/rs=[1, 1] llr 19008/19008 identical 95.95% within1 100.000% scale 1.007 vs_sent_err=0 B1hwm=262 status={'ST': [1, 1], 'OVF': [0], 'FD': [0, 262, 2], 'BD': [0, 2]}",
+  "hdr=ok bytes 500/500 vs_python== bd_exact=True crc/rs=[1, 1] llr 9936/9936 identical 91.63% within1 99.215% scale 1.009 vs_sent_err=0 B1hwm=2 status={'ST': [1, 1], 'OVF': [0], 'FD': [0, 2, 2], 'BD': [0, 2]}",
+  "hdr=ok bytes 3750/3750 vs_python== bd_exact=True crc/rs=[1, 1] llr 69984/69984 identical 97.25% within1 100.000% scale 1.013 vs_sent_err=0 B1hwm=348 status={'ST': [1, 1], 'OVF': [0], 'FD': [0, 348, 2], 'BD': [0, 118]}",
+  "hdr=ok bytes 64/64 vs_python== bd_exact=True crc/rs=[1, 1] llr 2592/2592 identical 100.00% within1 100.000% scale 1.000 vs_sent_err=0 B1hwm=2 status={'ST': [1, 1], 'OVF': [0], 'FD': [0, 2, 2], 'BD': [0, 2]}",
+  "hdr=ok bytes 1000/1000 vs_python== bd_exact=True crc/rs=[1, 1] llr 19008/19008 identical 81.37% within1 97.554% scale 1.024 vs_sent_err=0 B1hwm=1231 status={'ST': [1, 1], 'OVF': [0], 'FD': [0, 1231, 2], 'BD': [0, 945]}",
+  "hdr=ok bytes 1000/1000 vs_python== bd_exact=True crc/rs=[1, 1] llr 19008/19008 identical 81.47% within1 96.886% scale 1.004 vs_sent_err=0 B1hwm=280 status={'ST': [1, 1], 'OVF': [0], 'FD': [0, 280, 2], 'BD': [0, 2]}",
+  "hdr=ok bytes 2048/2048 vs_python== bd_exact=True crc/rs=[1, 1] llr 38880/38880 identical 89.21% within1 99.691% scale 1.007 vs_sent_err=0 B1hwm=2 status={'ST': [1, 1], 'OVF': [0], 'FD': [0, 2, 2], 'BD': [0, 2]}",
+  "hdr=ok bytes 7500/7500 vs_python== bd_exact=True crc/rs=[1, 1] llr 138672/138672 identical 100.00% within1 100.000% scale 1.000 vs_sent_err=0 B1hwm=447 status={'ST': [1, 1], 'OVF': [0], 'FD': [0, 447, 2], 'BD': [0, 216]}"
+ ]
+}

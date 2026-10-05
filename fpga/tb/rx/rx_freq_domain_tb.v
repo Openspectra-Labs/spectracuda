@@ -305,7 +305,7 @@ module rx_freq_domain_tb;
         $display("TB: flags b1_ovf=%0d b2_ovf=%0d seq_err=%0d cfg_unsupported=%0d fseq_collision=%0d hdr_no_train=%0d b1_level_end=%0d",
                  b1_ovf, b2_ovf, seq_err, cfg_uns, fseq_col, hdr_no_tr, b1_level);
         $display("TB: B1 high-water %0d of %0d, B2 high-water %0d of 512, hq_held=%0d",
-                 b1_hwm, 5*256, b2_hwm, hq_held);
+                 b1_hwm, 8*256, b2_hwm, hq_held);
         $display("TB: latency first header bin in -> first header group out: %0d clk; last input bin -> last frame_end out: %0d clk",
                  first_hdr_out_cyc - in_first_hdr_cyc, last_fe_cyc - in_last_cyc);
         if (ei == ne && errors == 0 && extra == 0 && stab_err == 0 &&

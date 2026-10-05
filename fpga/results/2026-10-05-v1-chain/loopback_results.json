@@ -1,0 +1,30 @@
+{
+  "64_qpsk_d0": {
+    "passed": true,
+    "detail": "1696 samples, hdr=[64, 1] bytes 8/8 exact status={'ST': [1, 1], 'OVF': [0], 'FD': [0, 256, 2], 'BD': [0, 2]}"
+  },
+  "2000_qam16_d16": {
+    "passed": true,
+    "detail": "2848 samples, hdr=[2000, 2] bytes 250/250 exact status={'ST': [1, 1], 'OVF': [0], 'FD': [0, 256, 2], 'BD': [0, 2]}"
+  },
+  "16384_qam64_d32": {
+    "passed": true,
+    "detail": "9760 samples, hdr=[16384, 3] bytes 2048/2048 exact status={'ST': [1, 1], 'OVF': [0], 'FD': [0, 296, 2], 'BD': [0, 66]}"
+  },
+  "512_qam64_d0": {
+    "passed": true,
+    "detail": "1696 samples, hdr=[512, 3] bytes 64/64 exact status={'ST': [1, 1], 'OVF': [0], 'FD': [0, 256, 2], 'BD': [0, 2]}"
+  },
+  "8_qpsk_d0": {
+    "passed": true,
+    "detail": "1696 samples, hdr=[8, 1] bytes 1/1 exact status={'ST': [1, 1], 'OVF': [0], 'FD': [0, 256, 2], 'BD': [0, 2]}"
+  },
+  "60000_qam64_d64": {
+    "passed": true,
+    "detail": "32224 samples, hdr=[60000, 3] bytes 7500/7500 exact status={'ST': [1, 1], 'OVF': [0], 'FD': [0, 447, 2], 'BD': [0, 216]}"
+  },
+  "30000_qam16_d16": {
+    "passed": true,
+    "detail": "25312 samples, hdr=[30000, 2] bytes 3750/3750 exact status={'ST': [1, 1], 'OVF': [0], 'FD': [0, 369, 2], 'BD': [0, 2]}"
+  }
+}

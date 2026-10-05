@@ -41,6 +41,7 @@ p = subprocess.run(["verilator", "--binary", "--timing", "-Wno-WIDTHEXPAND", "-W
 if p.returncode:
     print(p.stdout[-3000:], p.stderr[-3000:]); raise SystemExit("compile failed")
 allok = True
+summary = []
 for gap in (0, 1):
     r = subprocess.run([os.path.join(build, "obj", "tb"), f"+in={build}/in.txt", f"+gap={gap}"],
                        cwd=FPGA, capture_output=True, text=True, timeout=900)
@@ -62,4 +63,9 @@ for gap in (0, 1):
     print(f"gap={gap}: {ncw} codewords ({nfail} uncorrectable in Python), {bad} wrong, "
           f"{len(outs)} bytes out vs {sum(e[0] for x in expect for e in x)}; {tail[0] if tail else r.stdout[-300:]}")
     allok &= bad == 0 and k == len(outs)
+    summary.append(dict(gap=gap, codewords=ncw, uncorrectable_in_python=nfail, wrong=bad,
+                        bytes_out=len(outs), done=tail[0] if tail else None))
+import json
+json.dump(dict(python_ref=g.REF_COMMIT, passed=bool(allok), runs=summary), open(os.path.join(build, "results.json"), "w"), indent=1)
+print(f"results: {os.path.relpath(build, FPGA)}/results.json")
 raise SystemExit(0 if allok else 1)
