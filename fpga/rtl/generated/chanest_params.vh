@@ -14,8 +14,8 @@
 `define CE_SLOT_W 8
 `define CE_N_FFT 256
 `define CE_RECIP_FRAC 14
-`define CE_INTERP_MEM "/home/abhi/work/spectracuda/fpga/rtl/generated/chanest_interp.mem"
-`define CE_RECIP_MEM "/home/abhi/work/spectracuda/fpga/rtl/generated/pilot_recip.mem"
+`define CE_INTERP_MEM "rtl/generated/chanest_interp.mem"
+`define CE_RECIP_MEM "rtl/generated/pilot_recip.mem"
 
 // 224 reference bins, 1..255
 // interpolated spans (gap > 1): [(112, 144)]

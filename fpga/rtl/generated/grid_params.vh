@@ -23,7 +23,7 @@
 `define GRID_CPE_THRESH_SQ 2684355
 // |sum| gate, same decision, K=1.646760 folded in
 `define GRID_CPE_THRESH_MAG 2698
-`define GRID_TYPE_MEM "/home/abhi/work/spectracuda/fpga/rtl/generated/grid_type.mem"
-`define GRID_ORD_MEM "/home/abhi/work/spectracuda/fpga/rtl/generated/grid_ord.mem"
+`define GRID_TYPE_MEM "rtl/generated/grid_type.mem"
+`define GRID_ORD_MEM "rtl/generated/grid_ord.mem"
 
 `endif

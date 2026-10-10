@@ -10,6 +10,7 @@
 # packaged as IP and wired to the AD9361 and PCIe/USB blocks.
 set part xc7a50tcsg325-1
 set root [file normalize [file join [file dirname [info script]] ..]]  ;# fpga/
+cd $root   ;# generated .vh files name their memory files relative to fpga/
 
 create_project -in_memory -part $part
 set_property target_language Verilog [current_project]

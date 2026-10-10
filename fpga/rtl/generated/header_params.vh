@@ -16,11 +16,11 @@
 `define HDR_LEN_BITS 112
 `define HDR_LEN_BYTES 14
 `define HDR_PROTOCOL_VERSION 1
-`define HDR_MASK_MEM "/home/abhi/work/spectracuda/fpga/rtl/generated/header_mask.mem"
-`define HDR_BPS_MEM "/home/abhi/work/spectracuda/fpga/rtl/generated/header_bps.mem"
+`define HDR_MASK_MEM "rtl/generated/header_mask.mem"
+`define HDR_BPS_MEM "rtl/generated/header_bps.mem"
 `define HDR_MOD_CODE_MAX 4
 `define HDR_TOTAL_SLOTS 216
-`define HDR_SEL_MEM "/home/abhi/work/spectracuda/fpga/rtl/generated/header_sel.mem"
+`define HDR_SEL_MEM "rtl/generated/header_sel.mem"
 // One bit per code: set = that code is a known scheme.
 `define HDR_MOD_VALID 32'h0000001f
 `define HDR_CRC_VALID 8'h7e

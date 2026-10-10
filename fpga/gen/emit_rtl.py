@@ -27,6 +27,14 @@ and a right shift. See `fpga/rtl/rx/cfo_correct.v`.
 from __future__ import annotations
 
 import os
+
+
+def _rel(path):
+    """Memory-file path as written into a generated .vh: relative to fpga/,
+    where every simulation and Vivado script runs (never an absolute path:
+    that broke as soon as the repo was checked out somewhere else)."""
+    fpga = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    return os.path.relpath(os.path.abspath(path), fpga)
 from typing import List
 
 import numpy as np
@@ -257,8 +265,8 @@ def emit_grid(ofdm: Ofdm, out_dir: str) -> list:
         tmag = int(round(K * thresh * len(pilots) * (1 << frac)))
         f.write(f"// |sum| gate, same decision, K={K:.6f} folded in\n")
         f.write(f"`define GRID_CPE_THRESH_MAG {tmag}\n")
-        f.write(f'`define GRID_TYPE_MEM "{mem}"\n')
-        f.write(f'`define GRID_ORD_MEM "{ord_mem}"\n\n')
+        f.write(f'`define GRID_TYPE_MEM "{_rel(mem)}"\n')
+        f.write(f'`define GRID_ORD_MEM "{_rel(ord_mem)}"\n\n')
         f.write("`endif\n")
     return [hdr, mem, ord_mem]
 
@@ -342,11 +350,11 @@ def emit_header(ofdm: Ofdm, out_dir: str) -> list:
         f.write(f"`define HDR_LEN_BITS {n}\n")
         f.write(f"`define HDR_LEN_BYTES {n // 8}\n")
         f.write(f"`define HDR_PROTOCOL_VERSION {int(codec.PROTOCOL_VERSION)}\n")
-        f.write(f'`define HDR_MASK_MEM "{mem}"\n')
-        f.write(f'`define HDR_BPS_MEM "{bps_mem}"\n')
+        f.write(f'`define HDR_MASK_MEM "{_rel(mem)}"\n')
+        f.write(f'`define HDR_BPS_MEM "{_rel(bps_mem)}"\n')
         f.write(f"`define HDR_MOD_CODE_MAX {max_mod}\n")
         f.write(f"`define HDR_TOTAL_SLOTS {total_slots}\n")
-        f.write(f'`define HDR_SEL_MEM "{sel_mem}"\n')
+        f.write(f'`define HDR_SEL_MEM "{_rel(sel_mem)}"\n')
         f.write("// One bit per code: set = that code is a known scheme.\n")
         f.write(f"`define HDR_MOD_VALID 32'h{_bitset(MOD_SCHEME_CODES.values(), 32):08x}\n")
         f.write(f"`define HDR_CRC_VALID 8'h{_bitset(CRC_SCHEME_CODES.values(), 8):02x}\n")
@@ -464,8 +472,8 @@ def emit_chanest(ofdm: Ofdm, out_dir: str) -> list:
     hdr += f"`define CE_SLOT_W {slot_w}\n"
     hdr += f"`define CE_N_FFT {n_fft}\n"
     hdr += f"`define CE_RECIP_FRAC {RECIP_FRAC}\n"
-    hdr += f'`define CE_INTERP_MEM "{os.path.abspath(os.path.join(out_dir, "chanest_interp.mem"))}"\n'
-    hdr += f'`define CE_RECIP_MEM "{os.path.abspath(os.path.join(out_dir, "pilot_recip.mem"))}"\n'
+    hdr += f'`define CE_INTERP_MEM "{_rel(os.path.join(out_dir, "chanest_interp.mem"))}"\n'
+    hdr += f'`define CE_RECIP_MEM "{_rel(os.path.join(out_dir, "pilot_recip.mem"))}"\n'
     # Summarise rather than dump: there are 224 reference bins here, and
     # a 224-element list in a header is noise, not documentation. Report
     # the span and the gaps that actually need interpolating.
@@ -553,7 +561,7 @@ def emit_eq(ofdm: Ofdm, out_dir: str) -> list:
     hdr += f"`define EQ_LUT_FRAC {frac}\n"
     hdr += f"`define EQ_NOISE_VAR_Q24 32'd{nv_q24}   // noise_var = {nv}\n"
     hdr += f"`define EQ_OUT_SHIFT 3   // 24 - 24 + 12 - 15\n"
-    hdr += f'`define EQ_RECIP_MEM "{os.path.abspath(path)}"\n'
+    hdr += f'`define EQ_RECIP_MEM "{_rel(path)}"\n'
     hdr += "\n`endif\n"
     path = os.path.join(out_dir, "eq_params.vh")
     with open(path, "w") as f:

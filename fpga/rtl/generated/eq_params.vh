@@ -14,6 +14,6 @@
 `define EQ_LUT_FRAC 15
 `define EQ_NOISE_VAR_Q24 32'd16777   // noise_var = 0.001
 `define EQ_OUT_SHIFT 3   // 24 - 24 + 12 - 15
-`define EQ_RECIP_MEM "/home/abhi/work/spectracuda/fpga/rtl/generated/eq_recip.mem"
+`define EQ_RECIP_MEM "rtl/generated/eq_recip.mem"
 
 `endif

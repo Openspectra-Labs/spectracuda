@@ -10,9 +10,9 @@
 `define HDR3_SLOTS 432
 `define HDR3_SYMBOLS 2
 `define HDR3_VERSION 3
-`define HDR3_MASK_MEM "/home/abhi/work/spectracuda/fpga/rtl/generated/header3_mask.mem"
-`define HDR3_SEL_MEM "/home/abhi/work/spectracuda/fpga/rtl/generated/header3_sel.mem"
-`define HDR3_FILL_MEM "/home/abhi/work/spectracuda/fpga/rtl/generated/header3_fill.mem"
+`define HDR3_MASK_MEM "rtl/generated/header3_mask.mem"
+`define HDR3_SEL_MEM "rtl/generated/header3_sel.mem"
+`define HDR3_FILL_MEM "rtl/generated/header3_fill.mem"
 `define HDR3_MOD_CODE_MAX 4
 `define HDR3_MOD_VALID 32'h0000001f
 `define HDR3_CRC_VALID 8'h7e
