@@ -29,8 +29,8 @@
 // next = reg & 63, out1 = parity(reg & 0o171) FIRST, out2 = parity(reg &
 // 0o133). New state ns comes from pa = ns>>1 (reg_a = ns) or pb = pa + 32
 // (reg_b = ns | 64, whose outputs are reg_a's inverted): bm_b = 2 - bm_a.
-// 8-bit modulo path metrics, compared by the sign of the difference; state
-// 0 starts at 0, all others at 60; ties pick pa -- all as viterbi_dec.v.
+// Modulo path metrics (6 bit, see PMW), compared by the sign of the
+// difference; state 0 starts at 0, all others at 20; ties pick pa.
 //
 // STORAGE.
 //   Path metrics: two register banks of 64 x 8 bits (old / new, swapped
@@ -70,12 +70,11 @@ module header_decode_v3 (
     localparam integer N_DEC   = N_STEP;               // decoded incl. 6 tail
     localparam integer SLOT_W  = $clog2(N_SLOTS);
 
-    reg [0:0] mask [0:N_WIRE-1];
-    reg [0:0] sel  [0:N_SLOTS-1];
-    initial begin
-        $readmemh(`HDR3_MASK_MEM, mask);
-        $readmemh(`HDR3_SEL_MEM, sel);
-    end
+    // scramble mask and slot-select table as constants: the select table is
+    // shifted one slot per input, the raw wire bits shift in, and the mask is
+    // one constant XOR at the end (no 268- / 432-way index muxes)
+    localparam [N_WIRE-1:0]  MASK_VEC = `HDR3_MASK_VEC;
+    localparam [N_SLOTS-1:0] SEL_VEC  = `HDR3_SEL_VEC;
     // bits per symbol per mod_scheme code (bpsk0 qpsk1 qam16_2 qam64_3 qam256_4)
     function [3:0] bps_of(input [7:0] m);
         case (m)
@@ -86,45 +85,52 @@ module header_decode_v3 (
 
     localparam S_COLLECT = 3'd0, S_ACS = 3'd1, S_TB = 3'd2, S_CRC = 3'd3, S_OUT = 3'd4;
     reg [2:0]        state;
-    reg [N_WIRE-1:0] wb;           // descrambled wire bits; ACS consumes wb[1:0], then >> 2
+    reg [N_WIRE-1:0] wb;           // wire bits (descrambled once all are in); ACS consumes wb[1:0], then >> 2
     reg [8:0]        cnt;          // wire bits collected
-    reg [SLOT_W-1:0] slot;
+    reg [N_SLOTS-1:0] selsh;       // select flags of the slots still to come, next at [0]
     reg [7:0]        t;            // trellis step
     reg              g;            // group of 32 new states within the step
     reg              p;            // path-metric bank holding the OLD metrics
 
     // ================= path metrics: two register banks =================
-    reg  [7:0] pm0 [0:63];
-    reg  [7:0] pm1 [0:63];
-    function [7:0] init_pm(input [5:0] s); init_pm = (s == 6'd0) ? 8'd0 : 8'd60; endfunction
+    // 6-bit modulo path metrics. Hard-decision K = 7: once every state is
+    // reachable from state 0 (6 steps) the metric spread is <= 12, so a 6-bit
+    // compare by the sign of the difference (|diff| < 32) is exact. The
+    // other states start at 20 (not 60): any path from them is >= 20 while a
+    // path from state 0 is <= 12 in those first steps, so they still always
+    // lose -- the same decisions as any larger start value.
+    localparam integer PMW = 6;
+    reg  [PMW-1:0] pm0 [0:63];
+    reg  [PMW-1:0] pm1 [0:63];
+    function [PMW-1:0] init_pm(input [5:0] s); init_pm = (s == 6'd0) ? 0 : 20; endfunction
     // old metric of state s (step 0: the initial values)
-    function [7:0] old_pm(input [5:0] s);
+    function [PMW-1:0] old_pm(input [5:0] s);
         old_pm = (t == 8'd0) ? init_pm(s) : (p ? pm1[s] : pm0[s]);
     endfunction
     // ACS for the 32 new states ns = 32g + j
     function par7(input [6:0] x); par7 = ^x; endfunction
-    reg [255:0] new_w;
+    reg [32*PMW-1:0] new_w;
     reg [31:0]  dec32;
     integer j;
     always @* begin : acs
-        reg [5:0] ns, pa; reg [1:0] bma, bmb; reg [7:0] ca, cb;
+        reg [5:0] ns, pa; reg [1:0] bma, bmb; reg [PMW-1:0] ca, cb;
         for (j = 0; j < 32; j = j + 1) begin
             ns  = {g, 5'(j)};
             pa  = {1'b0, ns[5:1]};
             bma = {1'b0, wb[0] ^ par7({1'b0, ns} & 7'o171)} + {1'b0, wb[1] ^ par7({1'b0, ns} & 7'o133)};
             bmb = 2'd2 - bma;
-            ca  = old_pm(pa)          + {6'd0, bma};
-            cb  = old_pm(pa + 6'd32)  + {6'd0, bmb};
-            if ($signed(cb - ca) < 0) begin new_w[8*j +: 8] = cb; dec32[j] = 1'b1; end
-            else                      begin new_w[8*j +: 8] = ca; dec32[j] = 1'b0; end
+            ca  = old_pm(pa)          + PMW'(bma);
+            cb  = old_pm(pa + 6'd32)  + PMW'(bmb);
+            if ($signed(PMW'(cb - ca)) < 0) begin new_w[PMW*j +: PMW] = cb; dec32[j] = 1'b1; end
+            else                            begin new_w[PMW*j +: PMW] = ca; dec32[j] = 1'b0; end
         end
     end
     integer w;
     always @(posedge clk)
         if (state == S_ACS)
             for (w = 0; w < 32; w = w + 1)
-                if (p) pm0[{g, 5'(w)}] <= new_w[8*w +: 8];
-                else   pm1[{g, 5'(w)}] <= new_w[8*w +: 8];
+                if (p) pm0[{g, 5'(w)}] <= new_w[PMW*w +: PMW];
+                else   pm1[{g, 5'(w)}] <= new_w[PMW*w +: PMW];
 
     // ================= decisions: one RAMB18, {step, group} x 32 bits =================
     (* ram_style = "block" *) reg [31:0] decram [0:511];
@@ -162,24 +168,25 @@ module header_decode_v3 (
 
     always @(posedge clk) begin
         if (rst) begin
-            state <= S_COLLECT; cnt <= 9'd0; slot <= 0; done <= 1'b0;
+            state <= S_COLLECT; cnt <= 9'd0; selsh <= 0; done <= 1'b0;
             fields_valid <= 1'b0; crc_ok <= 1'b0; t <= 8'd0; g <= 1'b0; p <= 1'b0;
         end else begin
             done <= 1'b0;
             if (in_valid && in_sof) begin
                 // a new header always restarts (a truncated previous one is dropped)
-                state <= S_COLLECT; slot <= SLOT_W'(1);
-                if (sel[0]) begin wb[0] <= in_bit ^ mask[0]; cnt <= 9'd1; end
+                state <= S_COLLECT; selsh <= SEL_VEC >> 1;
+                if (SEL_VEC[0]) begin wb <= {in_bit, wb[N_WIRE-1:1]}; cnt <= 9'd1; end
                 else cnt <= 9'd0;
             end else case (state)
             S_COLLECT: if (in_valid) begin
-                slot <= slot + 1'b1;
-                if (sel[slot] && cnt < N_WIRE) begin
-                    wb[cnt] <= in_bit ^ mask[cnt];
+                selsh <= selsh >> 1;
+                if (selsh[0] && cnt < N_WIRE) begin
                     cnt <= cnt + 1'b1;
+                    // bits shift in at the top: after all 268, wb[0] is the first
                     if (cnt == N_WIRE - 1) begin
+                        wb <= {in_bit, wb[N_WIRE-1:1]} ^ MASK_VEC;
                         state <= S_ACS; t <= 8'd0; g <= 1'b0; p <= 1'b0;
-                    end
+                    end else wb <= {in_bit, wb[N_WIRE-1:1]};
                 end
             end
             S_ACS: begin

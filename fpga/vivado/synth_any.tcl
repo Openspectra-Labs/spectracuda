@@ -19,7 +19,7 @@ set_property include_dirs [list "$root/rtl" "$root/rtl/rx" "$root/rtl/common" "$
 # default and rejects that syntax, so they are marked explicitly.
 # Verilator accepted them without this, which is why it only surfaced
 # at synthesis.
-foreach f [get_files -quiet {*grid_extract.v *header_decode.v *frame_sync.v *pilot_cpe.v *rx_top.v *rx_time_domain.v *rx_freq_domain.v *sync_fifo_fwft.v *rx_bit_domain.v}] {
+foreach f [get_files -quiet {*grid_extract.v *header_decode.v *header_decode_v3.v *frame_sync.v *pilot_cpe.v *rx_top.v *rx_time_domain.v *rx_freq_domain.v *sync_fifo_fwft.v *rx_bit_domain.v}] {
     set_property file_type SystemVerilog $f
 }
 

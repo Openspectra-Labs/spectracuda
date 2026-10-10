@@ -65,6 +65,12 @@ def main():
         for name, path in files.items():
             key = name.split(".")[0].replace("header3_", "").upper()
             f.write(f'`define HDR3_{key}_MEM "{os.path.relpath(path, os.path.join(HERE, '..'))}"\n')   # relative to fpga/
+        # the same tables as constant vectors (bit k = entry k), for logic that
+        # shifts them instead of indexing a ROM
+        mv = sum(int(b) << k for k, b in enumerate(mask))
+        sv = sum(int(b) << k for k, b in enumerate(sel))
+        f.write(f"`define HDR3_MASK_VEC {len(mask)}'h{mv:x}\n")
+        f.write(f"`define HDR3_SEL_VEC {len(sel)}'h{sv:x}\n")
         f.write(f"`define HDR3_MOD_CODE_MAX {max(MOD_SCHEME_CODES.values())}\n")
         f.write(f"`define HDR3_MOD_VALID 32'h{bitset(MOD_SCHEME_CODES.values(), 32):08x}\n")
         f.write(f"`define HDR3_CRC_VALID 8'h{bitset(CRC_SCHEME_CODES.values(), 8):02x}\n")

@@ -13,6 +13,8 @@
 `define HDR3_MASK_MEM "rtl/generated/header3_mask.mem"
 `define HDR3_SEL_MEM "rtl/generated/header3_sel.mem"
 `define HDR3_FILL_MEM "rtl/generated/header3_fill.mem"
+`define HDR3_MASK_VEC 268'h399415a9a9d485aca85c09d7023e953116fb60daf565b39c444bd07a6b61b95fca6
+`define HDR3_SEL_VEC 432'hb6b5b5b5adadadad6d6d6b6b6b5b5b5adadad6d6d6d6b6b6b5b5b5adadad6d6d6b6b6b6b5b5b5adadad6d6d6b6b6b5b5b5b5adadad6d
 `define HDR3_MOD_CODE_MAX 4
 `define HDR3_MOD_VALID 32'h0000001f
 `define HDR3_CRC_VALID 8'h7e
