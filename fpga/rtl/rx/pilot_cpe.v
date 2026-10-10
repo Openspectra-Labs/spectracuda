@@ -131,7 +131,8 @@ module pilot_cpe #(
     wire signed [ANGLE_W-1:0]  vec_angle;
     wire                       vec_done;
 
-    cordic_vec #(.DATA_W(SUM_W), .ANGLE_W(ANGLE_W), .STAGES(STAGES)) u_vec (
+    // iterative: one vector per OFDM symbol (same results and latency as cordic_vec)
+    cordic_vec_iter #(.DATA_W(SUM_W), .ANGLE_W(ANGLE_W), .STAGES(STAGES)) u_vec (
         .clk(clk), .rst(rst),
         .in_x(lat_re), .in_y(lat_im), .in_valid(vec_valid),
         .out_angle(vec_angle), .out_mag(vec_mag), .out_valid(vec_done));

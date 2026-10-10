@@ -40,7 +40,7 @@ LENGTHS = [256, 1024]
 
 SRCS = ["tb/rx/rx_top_dbg.v", "rtl/rx/rx_top.v", "rtl/rx/rx_time_domain.v", "rtl/rx/rx_freq_domain.v", "rtl/common/sync_fifo_fwft.v", "rtl/rx/rx_bit_domain.v", "rtl/rx/il2_deint.v", "rtl/common/cdc_async_fifo.v", "rtl/common/cdc_bundle.v", "rtl/common/cdc_reset_sync.v", "rtl/rx/sc_sync_rtl.v", "rtl/rx/frame_sync.v",
         "rtl/rx/cfo_estimate.v", "rtl/rx/cfo_correct.v", "rtl/rx/cordic_rot.v",
-        "rtl/rx/cordic_vec.v", "rtl/rx/cp_fft.v", "rtl/rx/grid_extract.v",
+        "rtl/rx/cordic_vec.v", "rtl/rx/cordic_vec_iter.v", "rtl/rx/cp_fft.v", "rtl/rx/grid_extract.v",
         "rtl/rx/ls_chanest.v", "rtl/rx/mmse_eq.v", "rtl/rx/pilot_cpe.v",
         "rtl/rx/header_decode.v", "rtl/rx/demapper.v", "rtl/common/viterbi_dec.v", "rtl/common/viterbi_dec_ovl.v", "rtl/common/viterbi_dec_soft.v",
         "rtl/rx/deinterleaver.v", "tb/rx/stubs/xfft_256.v"]

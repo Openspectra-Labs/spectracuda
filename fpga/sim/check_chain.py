@@ -154,7 +154,7 @@ def stage_cfo(rtl_start: int) -> Result:
 
     exe = build_sim("cfo_tb", ["tb/rx/cfo_tb.v", "rtl/rx/cfo_estimate.v",
                                "rtl/rx/cfo_correct.v", "rtl/rx/cordic_rot.v",
-                               "rtl/rx/cordic_vec.v"], "cfo_vsim")
+                               "rtl/rx/cordic_vec.v", "rtl/rx/cordic_vec_iter.v"], "cfo_vsim")
     run_sim(exe)
 
     # --- angle: estimator alone, judged in phase-word LSBs -------------
@@ -425,7 +425,7 @@ def stage_pilot_cpe() -> Result:
         f"`define CPE_NSYM {nsym}", f"`define CPE_NDATA {ndata}",
         f"`define CPE_NPIL {npil}"])
     run_sim(build_sim("pilot_cpe_tb", ["tb/rx/pilot_cpe_tb.v", "rtl/rx/pilot_cpe.v",
-                                       "rtl/rx/cordic_vec.v", "rtl/rx/cordic_rot.v"],
+                                       "rtl/rx/cordic_vec.v", "rtl/rx/cordic_vec_iter.v", "rtl/rx/cordic_rot.v"],
                       "cpe_vsim"))
 
     got = np.loadtxt(outp, ndmin=2)

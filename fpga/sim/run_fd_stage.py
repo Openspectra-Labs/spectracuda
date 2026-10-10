@@ -37,7 +37,7 @@ GOLD = os.path.join(HERE, "fixtures/frames")
 N_DATA = 216
 SRCS = ["tb/rx/rx_freq_domain_tb.v", "rtl/rx/rx_freq_domain.v", "rtl/common/sync_fifo_fwft.v",
         "rtl/rx/grid_extract.v", "rtl/rx/ls_chanest.v", "rtl/rx/mmse_eq.v", "rtl/rx/pilot_cpe.v",
-        "rtl/rx/demapper.v", "rtl/rx/demapper_soft.v", "rtl/rx/llr_weight.v", "rtl/rx/cordic_rot.v", "rtl/rx/cordic_vec.v",
+        "rtl/rx/demapper.v", "rtl/rx/demapper_soft.v", "rtl/rx/llr_weight.v", "rtl/rx/cordic_rot.v", "rtl/rx/cordic_vec.v", "rtl/rx/cordic_vec_iter.v",
         "rtl/rx/header_decode_v3.v"]
 
 
