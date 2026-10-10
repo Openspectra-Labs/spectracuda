@@ -15,12 +15,18 @@
 //
 //     |P|^2 / R^2 > T      <=>      |P| > sqrt(T) * R
 //
-// Implemented as |P|^2 > 0.3027 R^2 on the top 25 bits of P and R (fixed
-// shift, see the |P|^2 block): 6 DSPs. (History: a full 48-bit squared
-// form with a dynamic normaliser cost 31 DSPs and missed timing by 22.8
-// ns; a 16-stage magnitude CORDIC then cost 1,644 LUT. The threshold ratio
-// is unchanged from the CORDIC version: 1/2 + 1/4 + 1/8 + 1/32 = 0.90625
-// over its gain K = 1.6468 is 0.5503, i.e. 0.3028 squared.) Irrelevant: pure noise scores
+// Working in MAGNITUDE rather than magnitude-squared is what makes this
+// block small. The squared form needed three 48x48 multiplies, a 96-bit
+// dynamic normaliser (leading-one search + barrel shift, because |P|^2
+// swings with signal level) and two cross-multiplies -- 31 DSPs and a
+// 33 ns path, WNS -22.8 ns. openofdm does exactly this instead
+// (sync_short.v:254): a pipelined magnitude, then a threshold built from
+// SHIFTS of the energy, compared register-to-register.
+//
+// sqrt(0.3) = 0.54772, and the CORDIC returns K*|P| with
+// K = 1.6468, so the constant folds to K*sqrt(T) = 0.9020, which is
+//     1/2 + 1/4 + 1/8 + 1/32 = 0.90625
+// three shifts and three adds, 0.5% high. Irrelevant: pure noise scores
 // <= 0.21 on this metric and real signal >= 0.74 (Ofdm's own
 // DEFAULT_SYNC_THRESHOLD note), so the 0.3 decision sits in a wide gap.
 //
@@ -54,7 +60,7 @@ module frame_sync #(
     // 3 samples late -- measured, not assumed: it showed up as a
     // start_index of 203 against Python's 200.
     parameter integer SC_LATENCY = 4,
-    parameter integer STAGES     = 16   // unused (was the |P| CORDIC depth)
+    parameter integer STAGES     = 16   // cordic_vec depth for |P|
 )(
     input  wire                        clk,
     input  wire                        rst,
@@ -106,53 +112,24 @@ module frame_sync #(
         end
     end
 
-    // ---- |P|^2, and the energy it is judged against ----------------
-    // Was a 16-stage vectoring CORDIC for |P| (1,644 LUT). Python's rule is
-    // argmax(|P|^2 / R^2); argmax |P|^2 picks the same candidate as argmax
-    // |P|, so squares on DSPs do it exactly, no CORDIC rounding.
-    // FIXED SHIFT, NO NORMALISER: |P| <= 128 * 2^15 * 2^15 * sqrt(2) <
-    // 2^37.5 (R likewise), so >> 14 always fits 25 bits signed (it never
-    // saturates, even at full scale), and a signal 30 dB below full scale
-    // still has ~13 significant bits -- plenty for picking the peak. (An
-    // earlier squared version normalised dynamically: 31 DSPs, -22.8 ns.)
-    // 6 DSPs, three registered stages.
-    localparam integer VEC_LAT = 3;
-    localparam integer SQ_SH   = 14;
-    localparam integer MW      = 51;           // |P|^2 / threshold width
-    function signed [24:0] sat25(input signed [ACC_W-1:0] x);
-        reg signed [ACC_W-1:0] y;
-        begin
-            y = x >>> SQ_SH;
-            if (y > 25'sd16777215)       sat25 = 25'sd16777215;
-            else if (y < -25'sd16777215) sat25 = -25'sd16777215;
-            else                         sat25 = y[24:0];
-        end
-    endfunction
-    reg signed [24:0] s0_pr, s0_pi, s0_rh;
-    reg               s0_v, s1_v, s2_v;
-    reg        [49:0] s1_pp, s1_ii, s1_rr;
-    reg        [MW-1:0] s2_mag, s2_thr;
-    always @(posedge clk) begin
-        if (rst) begin
-            s0_v <= 1'b0; s1_v <= 1'b0; s2_v <= 1'b0;
-        end else begin
-            s0_v <= sc_valid; s1_v <= s0_v; s2_v <= s1_v;
-        end
-        s0_pr <= sat25(p_re); s0_pi <= sat25(p_im); s0_rh <= sat25(r_sum >>> 1);
-        s1_pp <= s0_pr * s0_pr; s1_ii <= s0_pi * s0_pi; s1_rr <= s0_rh * s0_rh;
-        s2_mag <= {1'b0, s1_pp} + {1'b0, s1_ii};
-        // (K sqrt(0.3))^2 / K^2 as before, squared: 0.3027 R^2
-        //   = 1/4 + 1/32 + 1/64 + 1/256 + 1/512
-        s2_thr <= {1'b0, s1_rr >> 2} + {1'b0, s1_rr >> 5} + {1'b0, s1_rr >> 6}
-                + {1'b0, s1_rr >> 8} + {1'b0, s1_rr >> 9};
-    end
-    wire [MW-1:0] mag       = s2_mag;
-    wire          mag_valid = s2_v;
+    // ---- magnitude of P, and the energy it is judged against --------
+    localparam integer VEC_LAT = STAGES + 1;   // 1 load cycle + STAGES stages
 
-    // The candidate index and P have to arrive with |P|^2, so they ride a
-    // delay line of the same depth. The squares pipeline advances EVERY
-    // CLOCK (its valid bit just rides along), so this line must too. It used to advance only on sc_valid: identical when a
+    wire signed [ACC_W+1:0] mag;
+    wire                    mag_valid;
+
+    cordic_vec #(.DATA_W(ACC_W), .ANGLE_W(16), .STAGES(STAGES)) u_mag (
+        .clk(clk), .rst(rst),
+        .in_x(p_re), .in_y(p_im), .in_valid(sc_valid),
+        .out_angle(), .out_mag(mag), .out_valid(mag_valid));
+
+    // R and the candidate index have to arrive with the magnitude, so
+    // they ride a delay line of the same depth. cordic_vec's pipeline
+    // advances EVERY CLOCK (its valid bit just rides along), so this line
+    // must too. It used to advance only on sc_valid: identical when a
     // sample arrives every clock, misaligned by the gaps otherwise.
+    wire signed [ACC_W-1:0] r_half = r_sum >>> 1;
+    reg  signed [ACC_W-1:0] r_pipe   [0:VEC_LAT-1];
     reg         [BUF_W-1:0] idx_pipe [0:VEC_LAT-1];
     reg  signed [ACC_W-1:0] pre_pipe [0:VEC_LAT-1];
     reg  signed [ACC_W-1:0] pim_pipe [0:VEC_LAT-1];
@@ -182,15 +159,18 @@ module frame_sync #(
     always @(posedge clk) begin
         if (rst) begin
             for (k = 0; k < VEC_LAT; k = k + 1) begin
+                r_pipe[k]   <= {ACC_W{1'b0}};
                 idx_pipe[k] <= {BUF_W{1'b0}};
                 pre_pipe[k] <= {ACC_W{1'b0}};
                 pim_pipe[k] <= {ACC_W{1'b0}};
             end
         end else begin
+            r_pipe[0]   <= r_half;
             idx_pipe[0] <= cand_idx_now;
             pre_pipe[0] <= p_re;
             pim_pipe[0] <= p_im;
             for (k = 1; k < VEC_LAT; k = k + 1) begin
+                r_pipe[k]   <= r_pipe[k-1];
                 idx_pipe[k] <= idx_pipe[k-1];
                 pre_pipe[k] <= pre_pipe[k-1];
                 pim_pipe[k] <= pim_pipe[k-1];
@@ -198,25 +178,36 @@ module frame_sync #(
         end
     end
 
+    wire signed [ACC_W-1:0] r_now   = r_pipe[VEC_LAT-1];
     wire        [BUF_W-1:0] cand_idx = idx_pipe[VEC_LAT-1];
     wire signed [ACC_W-1:0] cand_pre = pre_pipe[VEC_LAT-1];
     wire signed [ACC_W-1:0] cand_pim = pim_pipe[VEC_LAT-1];
 
-    // Threshold |P|^2 > 0.3027 R^2 (from the |P|^2 pipeline above): the
-    // same ratio the CORDIC version used (|P| > 0.5503 R once its gain K is
-    // taken out). REGISTERED, like openofdm's prod_thres (sync_short.v:254),
-    // so the compare below is register-to-register.
-    wire [MW-1:0] thresh_c = s2_thr;
+    // K*sqrt(0.3)*R as shifts: 1/2 + 1/4 + 1/8 + 1/32.
+    //
+    // EVERY SHIFT IS PARENTHESISED. Verilog binds binary + TIGHTER than
+    // >>>, so `r >>> 1 + r >>> 2` parses as `r >>> (1 + r) >>> ...` --
+    // a shift by an enormous amount, i.e. zero. That bug survived the
+    // functional test: with the threshold stuck at zero every candidate
+    // passed, and the argmax on |P| still picked the right peak. It only
+    // showed up as unexplained timing loss.
+    //
+    // REGISTERED, like openofdm's prod_thres (sync_short.v:254), so the
+    // compare below is register-to-register instead of dragging three
+    // 50-bit adds into the same path as the CORDIC output.
+    wire signed [ACC_W+1:0] r_ext = {{2{r_now[ACC_W-1]}}, r_now};
+    wire signed [ACC_W+1:0] thresh_c = (r_ext >>> 1) + (r_ext >>> 2)
+                                     + (r_ext >>> 3) + (r_ext >>> 5);
 
-    reg  [MW-1:0] thresh, mag_q;
+    reg  signed [ACC_W+1:0] thresh, mag_q;
     reg                     mag_valid_q;
     reg         [BUF_W-1:0] cand_idx_q;
     reg  signed [ACC_W-1:0] cand_pre_q, cand_pim_q;
 
     always @(posedge clk) begin
         if (rst) begin
-            thresh      <= {MW{1'b0}};
-            mag_q       <= {MW{1'b0}};
+            thresh      <= {(ACC_W+2){1'b0}};
+            mag_q       <= {(ACC_W+2){1'b0}};
             mag_valid_q <= 1'b0;
             cand_idx_q  <= {BUF_W{1'b0}};
             cand_pre_q  <= {ACC_W{1'b0}};
@@ -244,7 +235,7 @@ module frame_sync #(
     localparam [1:0] S_SEEK = 2'd0, S_WAIT_CFO = 2'd1, S_REPLAY = 2'd2;
     reg [1:0] state;
 
-    reg        [MW-1:0]    best_mag;
+    reg signed [ACC_W+1:0] best_mag;
     reg [BUF_W-1:0] best_idx;
     reg signed [ACC_W-1:0] best_pre, best_pim;
     reg             have_best;
@@ -255,7 +246,7 @@ module frame_sync #(
     always @(posedge clk) begin
         if (rst) begin
             state       <= S_SEEK;
-            best_mag    <= {MW{1'b0}};
+            best_mag    <= {(ACC_W+2){1'b0}};
             best_idx    <= {BUF_W{1'b0}};
             best_pre    <= {ACC_W{1'b0}};
             best_pim    <= {ACC_W{1'b0}};
@@ -320,7 +311,7 @@ module frame_sync #(
                 rd          <= rd + 1'b1;
                 if (replay_cnt == 16'(FRAME_LEN-1)) begin
                     have_best  <= 1'b0;
-                    best_mag   <= {MW{1'b0}};
+                    best_mag   <= {(ACC_W+2){1'b0}};
                     since_best <= {BUF_W{1'b0}};
                     state      <= S_SEEK;
                 end else begin
