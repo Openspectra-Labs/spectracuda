@@ -93,14 +93,24 @@ module rx_freq_domain #(
     input  wire [1:0]               in_fseq,
     input  wire                     in_frame_start,
 
-    // ---- C1: configuration, published by the bit domain ----
-    input  wire                     cfg_valid,
-    input  wire                     cfg_err,
-    input  wire [1:0]               cfg_fseq,
-    input  wire [2:0]               cfg_mod,       // header mod_scheme code
-    input  wire [7:0]               cfg_body_syms,
-    input  wire [7:0]               cfg_c2_syms,   // must be 0 until C2 exists
-    input  wire [1:0]               cfg_dmrs_period, // header dmrs_period code (0 off, 1/2/3 = 16/32/64)
+    // ---- C1: frame config, decoded HERE from the protected header ----
+    // (to TD, same clock: frame length; held until the next frame's)
+    output reg                      cfg_valid,
+    output reg                      cfg_err,
+    output reg  [1:0]               cfg_fseq,
+    output reg  [7:0]               cfg_body_syms,  // data + DMRS symbols
+    // ---- header descriptor -> bit domain, one per decoded header ----
+    output reg                      dsc_valid,       // one-cycle pulse
+    output reg  [1:0]               dsc_fseq,
+    output reg                      dsc_ok,          // decodable v1 frame (else its body is dropped)
+    output reg  [15:0]              dsc_len_bits,
+    output reg  [7:0]               dsc_mod,
+    output reg  [2:0]               dsc_crc,
+    output reg  [4:0]               dsc_fec0,
+    output reg  [4:0]               dsc_fec1,
+    output reg  [1:0]               dsc_dmrs,
+    output reg  [15:0]              dsc_c2_len,
+    output reg  [47:0]              dsc_user,
 
     // ---- FD -> BIT: one LLR group (one subcarrier) per transfer ----
     output wire                     out_valid,
@@ -109,7 +119,7 @@ module rx_freq_domain #(
     output wire [2:0]               out_n,
     output wire [7:0]               out_sc,
     output wire [7:0]               out_sym_idx,
-    output wire [2:0]               out_stype,     // HEADER / DATA
+    output wire [2:0]               out_stype,     // DATA (headers are decoded in FD)
     output wire [1:0]               out_fseq,
     output wire                     out_sym_start,
     output wire                     out_sym_end,
@@ -123,7 +133,6 @@ module rx_freq_domain #(
     output reg                      st_cfg_unsupported,
     output reg                      st_fseq_collision, // frame entered on an unretired fseq
     output reg                      st_hdr_no_train,   // HEADER waiting for H nobody is making
-    output reg                      st_hq_held,        // a header actually waited for older CPE data
     output wire [$clog2(BODY_BUF_SYMS*`FFT_SIZE):0] st_b1_level,
     output reg  [$clog2(BODY_BUF_SYMS*`FFT_SIZE):0] st_b1_hwm,
     output reg  [$clog2(B2_DEPTH):0]                st_b2_hwm
@@ -144,53 +153,42 @@ module rx_freq_domain #(
     // =================================================================
     // C1: per-fseq config table
     // =================================================================
-    reg        cfg_valid_q, cfg_err_q;
-    reg  [1:0] cfg_fseq_q;
-    wire ok_evt  = cfg_valid && !(cfg_valid_q && cfg_fseq_q == cfg_fseq);
-    wire err_evt = cfg_err   && !(cfg_err_q   && cfg_fseq_q == cfg_fseq);
+    // ok_evt / err_evt: one pulse per decoded header (see "Header decode"
+    // below), tagged pub_fseq, with pub_body / pub_dm / pub_dmrs.
+    wire       ok_evt, err_evt;
+    wire [1:0] pub_fseq;
+    wire [7:0] pub_body;
+    wire [1:0] pub_dm, pub_dmrs;
 
     reg        t_ok   [0:3];
     reg        t_bad  [0:3];
-    reg        t_hdr  [0:3];     // this frame's header has left (into B2)
+    reg        t_hdr  [0:3];     // this frame's header has been decoded
     reg  [7:0] t_body [0:3];
     reg  [1:0] t_dm   [0:3];     // demapper scheme for its DATA
     reg  [1:0] t_dmrs [0:3];     // dmrs_period code
 
-    // header mod_scheme code -> demapper code (bpsk0 qpsk1 qam16_2 qam64_3
-    // -> qpsk0 qam16_1 qam64_2); payload BPSK falls back to QPSK, exactly
-    // as the old rx_top / rx_header did.
-    wire [1:0] cfg_dm = (cfg_mod >= 3'd1) ? 2'(cfg_mod - 3'd1) : DMQ;
-
-    // header-emitted event, from the B2 push side (below)
-    wire       hdr_done_evt;
-    wire [1:0] hdr_done_fseq;
 
     integer k;
     always @(posedge clk) begin
         if (rst) begin
-            cfg_valid_q <= 1'b0; cfg_err_q <= 1'b0; cfg_fseq_q <= 2'd0;
-            st_cfg_unsupported <= 1'b0;
             for (k = 0; k < 4; k = k + 1) begin
                 t_ok[k] <= 1'b0; t_bad[k] <= 1'b0; t_hdr[k] <= 1'b0;
                 t_body[k] <= 8'd0; t_dm[k] <= DMQ; t_dmrs[k] <= 2'd0;
             end
         end else begin
-            cfg_valid_q <= cfg_valid; cfg_err_q <= cfg_err; cfg_fseq_q <= cfg_fseq;
             // A frame entering B1 retires whatever its fseq held before
             // (fseq wrap rule: that older frame has fully left the receiver).
             if (in_valid && in_frame_start) begin
                 t_ok[in_fseq] <= 1'b0; t_bad[in_fseq] <= 1'b0; t_hdr[in_fseq] <= 1'b0;
             end
             if (ok_evt) begin
-                t_ok[cfg_fseq]   <= 1'b1;
-                t_body[cfg_fseq] <= cfg_body_syms;
-                t_dm[cfg_fseq]   <= cfg_dm;
-                t_dmrs[cfg_fseq] <= cfg_dmrs_period;
-                if (cfg_c2_syms != 8'd0)
-                    st_cfg_unsupported <= 1'b1;
+                t_ok[pub_fseq]   <= 1'b1;
+                t_body[pub_fseq] <= pub_body;
+                t_dm[pub_fseq]   <= pub_dm;
+                t_dmrs[pub_fseq] <= pub_dmrs;
             end
-            if (err_evt) t_bad[cfg_fseq] <= 1'b1;
-            if (hdr_done_evt) t_hdr[hdr_done_fseq] <= 1'b1;
+            if (err_evt) t_bad[pub_fseq] <= 1'b1;
+            if (ok_evt || err_evt) t_hdr[pub_fseq] <= 1'b1;
         end
     end
 
@@ -474,38 +472,113 @@ module rx_freq_domain #(
     assign {cm_kcnt, cm_sym, cm_fq, cm_sc, cm_dm, cm_lastb} = cm_head;
 
     // =================================================================
-    // Header queue: HEADER waits while OLDER data is still inside CPE
+    // Header decode, here in FD (no round trip through the bit domain)
     // =================================================================
-    // Both paths share the demapper. CPE output cannot stall, so a header
-    // that arrives while a previous frame's data is still in CPE waits
-    // here. A header's own frame's DATA cannot be in CPE yet: BODY is only
-    // released from B1 after that header has left (t_hdr).
-    localparam integer HQ_W = 2*EQ_W + 8 + 2 + 8;      // y, sym, fseq, sc
-    wire            hq_hv;
-    wire [HQ_W-1:0] hq_head;
-    wire            hq_ovf;
-    // cm_level counts every DATA item inside CPE (stored + head).
-    wire hq_pop = hq_hv && (cm_level == 0) && !cpe_ov;
-
-    // Holds a whole header (N_HDR x 216 items) in the worst case: every item
-    // of it equalized while an older frame's data still fills CPE.
-    sync_fifo_fwft #(.WIDTH(HQ_W), .DEPTH(512)) u_hdrq (
+    // The header's BPSK decisions come straight off the equalizer (bit 1
+    // when y_re >= 0, the demapper's and Python's BPSK rule) into
+    // header_decode_v3 (32 states/clock, ~553 clocks). A short loop then
+    // derives the body length for the v1 profile (crc16, rs_m8, conv_v27):
+    //   P = len/8, m = P + 2, E = 255*floor(m/223) + (m%223 ? m%223+32 : 0),
+    //   bits = (8E + 6)*2, data = ceil(bits / (216 bps)),
+    //   DMRS = (data - 1) >> (code + 3), body = data + DMRS <= 128.
+    // Coarse/fine counting keeps it ~60 clocks: decode + length < 7.2 us
+    // (one OFDM symbol at 40 Msps) after the last header slot.
+    wire hdr_item = eqd_valid && (ed_st == ST_HEADER);
+    wire        hx_done, hx_valid;
+    wire [7:0]  hx_mod;
+    wire [15:0] hx_len, hx_c2;
+    wire [3:0]  hx_bps;
+    wire [2:0]  hx_crc;
+    wire [4:0]  hx_fec0, hx_fec1;
+    wire [1:0]  hx_dmrs;
+    wire [47:0] hx_user;
+    header_decode_v3 u_hdec (
         .clk(clk), .rst(rst),
-        .push(eqd_valid && (ed_st == ST_HEADER)),
-        .push_data({eqd_re, eqd_im, ed_sym, ed_fq, ed_sc}),
-        .head_valid(hq_hv), .head_data(hq_head), .pop(hq_pop),
-        .level(), .full(), .overflow(hq_ovf), .underflow());
+        .in_bit(~eqd_re[EQ_W-1]), .in_valid(hdr_item),
+        .in_sof(hdr_item && ed_sym == 8'(N_TRAIN) && ed_sc == 8'd0),
+        .done(hx_done), .fields_valid(hx_valid), .crc_ok(),
+        .protocol_version(), .payload_len_bits(hx_len), .mod_scheme(hx_mod),
+        .bits_per_symbol(hx_bps), .crc_code(hx_crc), .fec0_code(hx_fec0),
+        .fec1_code(hx_fec1), .dmrs_code(hx_dmrs), .c2_len_bytes(hx_c2),
+        .user_data(hx_user));
+    reg  [1:0] hx_fseq;                    // frame whose header is being decoded
+    always @(posedge clk) if (hdr_item && ed_sym == 8'(N_TRAIN) && ed_sc == 8'd0) hx_fseq <= ed_fq;
 
-    wire signed [EQ_W-1:0] hq_re, hq_im;
-    wire [7:0] hq_sym, hq_sc;
-    wire [1:0] hq_fq;
-    assign {hq_re, hq_im, hq_sym, hq_fq, hq_sc} = hq_head;
+    localparam G_IDLE = 3'd0, G_E = 3'd1, G_C16 = 3'd2, G_C1 = 3'd3, G_PUB = 3'd4;
+    reg  [2:0]  gst;
+    reg         g_ok;
+    reg  [13:0] g_rem, g_e;
+    reg  [17:0] g_bits;
+    reg  [21:0] g_acc;
+    reg  [7:0]  g_nsym;
+    wire [21:0] g_step  = 22'(N_DATA) * 22'(hx_bps);
+    wire [7:0]  g_ndmrs = (hx_dmrs == 2'd0) ? 8'd0 : ((g_nsym - 8'd1) >> ({1'b0, hx_dmrs} + 3'd3));
+    wire        v1_prof = hx_crc == 3'd4 && hx_fec0 == 5'd2 && hx_fec1 == 5'd1;
+    wire        g_shape = hx_len != 16'd0 && hx_len[2:0] == 3'd0 &&
+                          (hx_bps == 4'd2 || hx_bps == 4'd4 || hx_bps == 4'd6);
+    reg         p_ok, p_err;
+    assign ok_evt   = p_ok;
+    assign err_evt  = p_err;
+    assign pub_fseq = dsc_fseq;
+    assign pub_body = cfg_body_syms;
+    assign pub_dm   = 2'(dsc_mod[1:0] - 2'd1);    // qpsk1 qam16_2 qam64_3 -> 0/1/2
+    assign pub_dmrs = dsc_dmrs;
+    always @(posedge clk) begin
+        if (rst) begin
+            gst <= G_IDLE; p_ok <= 1'b0; p_err <= 1'b0; dsc_valid <= 1'b0;
+            st_cfg_unsupported <= 1'b0;
+            cfg_valid <= 1'b0; cfg_err <= 1'b0; cfg_fseq <= 2'd0; cfg_body_syms <= 8'd0;
+            dsc_fseq <= 2'd0; dsc_ok <= 1'b0; dsc_len_bits <= 16'd0; dsc_mod <= 8'd0;
+            dsc_crc <= 3'd0; dsc_fec0 <= 5'd0; dsc_fec1 <= 5'd0; dsc_dmrs <= 2'd0;
+            dsc_c2_len <= 16'd0; dsc_user <= 48'd0; g_nsym <= 8'd0;
+        end else begin
+            p_ok <= 1'b0; p_err <= 1'b0; dsc_valid <= 1'b0;
+            case (gst)
+            G_IDLE: if (hx_done) begin
+                g_ok  <= hx_valid && v1_prof && g_shape;
+                if (hx_valid && !v1_prof) st_cfg_unsupported <= 1'b1;
+                g_rem <= {1'b0, hx_len[15:3]} + 14'd2; g_e <= 14'd0;
+                g_acc <= 22'd0; g_nsym <= 8'd0;
+                gst   <= (hx_valid && v1_prof && g_shape) ? G_E : G_PUB;
+            end
+            G_E: if (g_rem > 14'd223) begin
+                g_rem <= g_rem - 14'd223; g_e <= g_e + 14'd255;
+            end else begin
+                g_bits <= ({1'b0, g_e + g_rem + 14'd32, 3'd0} + 18'd6) << 1;
+                gst <= G_C16;
+            end
+            // data symbols: 16 at a time while they stay short of the bits ...
+            G_C16: if (g_acc + (g_step << 4) < {4'd0, g_bits}) begin
+                g_acc <= g_acc + (g_step << 4); g_nsym <= g_nsym + 8'd16;
+            end else gst <= G_C1;
+            // ... then one at a time up to ceil(bits / (216 bps))
+            G_C1: if (g_acc < {4'd0, g_bits}) begin
+                g_acc <= g_acc + g_step; g_nsym <= g_nsym + 8'd1;
+            end else begin
+                if ({1'b0, g_nsym} + {1'b0, g_ndmrs} > 9'd128) g_ok <= 1'b0;   // over MAX_PAYLOAD_SYMBOLS
+                gst <= G_PUB;
+            end
+            G_PUB: begin
+                // C1 for FD / TD, and the descriptor for the bit domain
+                p_ok <= g_ok; p_err <= !g_ok;
+                cfg_valid <= g_ok; cfg_err <= !g_ok; cfg_fseq <= hx_fseq;
+                cfg_body_syms <= g_nsym + g_ndmrs;
+                dsc_valid <= 1'b1; dsc_fseq <= hx_fseq; dsc_ok <= g_ok;
+                dsc_len_bits <= hx_len; dsc_mod <= hx_mod; dsc_crc <= hx_crc;
+                dsc_fec0 <= hx_fec0; dsc_fec1 <= hx_fec1; dsc_dmrs <= hx_dmrs;
+                dsc_c2_len <= hx_c2; dsc_user <= hx_user;
+                gst <= G_IDLE;
+            end
+            default: gst <= G_IDLE;
+            endcase
+        end
+    end
 
     // =================================================================
-    // Demapper (BPSK header / QAM data), metadata through its pipeline
+    // Demapper (QAM data), metadata through its pipeline
     // =================================================================
     localparam integer DMM_W = 8 + 3 + 2 + 8 + 1;      // sym, stype, fseq, sc, lastb
-    wire       dm_in_v = cpe_ov || hq_pop;
+    wire       dm_in_v = cpe_ov;
     wire [5:0] dm_bits;
     wire [3:0] dm_n;
     wire       dm_v;
@@ -526,11 +599,10 @@ module rx_freq_domain #(
     generate if (LLR_W == 1) begin : g_hard_dm
         demapper #(.W(EQ_W), .META_W(DMM_W)) u_dm (
             .clk(clk), .rst(rst),
-            .y_re(cpe_ov ? cpe_re : hq_re), .y_im(cpe_ov ? cpe_im : hq_im),
-            .mod_scheme(cpe_ov ? cm_dm : DMB),
+            .y_re(cpe_re), .y_im(cpe_im),
+            .mod_scheme(cm_dm),
             .in_valid(dm_in_v),
-            .in_meta(cpe_ov ? {cm_sym, ST_DATA, cm_fq, cm_sc, cm_lastb}
-                            : {hq_sym, ST_HEADER, hq_fq, hq_sc, 1'b0}),
+            .in_meta({cm_sym, ST_DATA, cm_fq, cm_sc, cm_lastb}),
             .bits(dm_bits), .n_bits(dm_n), .out_valid(dm_v), .out_meta(dm_meta));
         assign dm_llr = 24'd0;
     end else begin : g_soft_dm
@@ -539,12 +611,11 @@ module rx_freq_domain #(
         // for header and data, so the B2 stream keeps its order.
         demapper_soft #(.W(EQ_W), .META_W(DMM_W)) u_dm (
             .clk(clk), .rst(rst),
-            .y_re(cpe_ov ? cpe_re : hq_re), .y_im(cpe_ov ? cpe_im : hq_im),
+            .y_re(cpe_re), .y_im(cpe_im),
             .kcnt(cpe_ov ? cm_kcnt : 3'd3),
-            .mod_scheme(cpe_ov ? cm_dm : DMB),
+            .mod_scheme(cm_dm),
             .in_valid(dm_in_v),
-            .in_meta(cpe_ov ? {cm_sym, ST_DATA, cm_fq, cm_sc, cm_lastb}
-                            : {hq_sym, ST_HEADER, hq_fq, hq_sc, 1'b0}),
+            .in_meta({cm_sym, ST_DATA, cm_fq, cm_sc, cm_lastb}),
             .llr(dm_llr), .n_bits(dm_n), .out_valid(dm_v), .out_meta(dm_meta));
         assign dm_bits = 6'd0;
         initial if (LLR_W != 4) $fatal(1, "rx_freq_domain: soft LLRs are 4 bits (LLR_W = 4)");
@@ -573,11 +644,11 @@ module rx_freq_domain #(
 
     wire o_sym_start   = (o_sc == 8'd0);
     wire o_sym_end     = (o_sc == SC_DLAST);
-    wire o_frame_start = (o_st == ST_HEADER) && (o_sym == 8'(N_TRAIN)) && o_sym_start;
+    // the frame's first item on I2 is its first DATA group (a body always
+    // starts with data; a DMRS only ever follows `interval` data symbols)
+    wire o_frame_start = (o_st == ST_DATA) && (o_sym == 8'(BODY0)) && o_sym_start;
     wire o_frame_end   = (o_st == ST_DATA) && o_lastb && o_sym_end;
 
-    assign hdr_done_evt  = dm_v && (o_st == ST_HEADER) && (o_sym == 8'(BODY0 - 1)) && o_sym_end;
-    assign hdr_done_fseq = o_fq;
 
     // =================================================================
     // B2: egress FIFO, the only place out_ready is seen
@@ -607,8 +678,8 @@ module rx_freq_domain #(
     // =================================================================
     // A frame RETIRES when nothing of it is left anywhere in FD: none of
     // its bins are in B1, and its last output item has been ACCEPTED --
-    // frame_end, or for a cfg_err frame the last header group (its body
-    // is dropped in B1). Everything between B1 and the output is in
+    // frame_end -- or, for a cfg_err frame (body dropped in B1), once its
+    // header has been decoded. Everything between B1 and the output is in
     // order, so the last item leaving means every item has left.
     //
     // A frame entering on an fseq whose previous frame has not retired is
@@ -618,11 +689,9 @@ module rx_freq_domain #(
     localparam integer B1_AWL = $clog2(BODY_BUF_SYMS * `FFT_SIZE) + 1;
     reg [B1_AWL-1:0] b1_cnt [0:3];
     reg              fe_acc [0:3];      // frame_end accepted
-    reg              he_acc [0:3];      // last header group accepted
+    reg              he_acc [0:3];      // header decoded
     wire acc       = out_valid && out_ready;
     wire acc_fe    = acc && out_frame_end;
-    wire acc_he    = acc && (out_stype == ST_HEADER) && out_sym_end &&
-                     (out_sym_idx == 8'(BODY0 - 1));
     wire in_fs_ev  = in_valid && in_frame_start;
     wire retired_in = (b1_cnt[in_fseq] == 0) &&
                       (fe_acc[in_fseq] || (t_bad[in_fseq] && he_acc[in_fseq]));
@@ -642,7 +711,6 @@ module rx_freq_domain #(
             end
             st_fseq_collision <= 1'b0;
             st_hdr_no_train   <= 1'b0;
-            st_hq_held        <= 1'b0;
             tr_seen <= 1'b0; tr_fseq <= 2'd0;
         end else begin
             for (q = 0; q < 4; q = q + 1) begin
@@ -657,15 +725,12 @@ module rx_freq_domain #(
                 he_acc[in_fseq] <= 1'b0;
             end
             if (acc_fe) fe_acc[out_fseq] <= 1'b1;
-            if (acc_he) he_acc[out_fseq] <= 1'b1;
+            if (ok_evt || err_evt) he_acc[pub_fseq] <= 1'b1;
 
             if (b1_pop && is_train) begin tr_seen <= 1'b1; tr_fseq <= h1_fq; end
             if (b1_hv && is_hdr && !hdr_go && !(tr_seen && tr_fseq == h1_fq))
                 st_hdr_no_train <= 1'b1;
 
-            // a header entering the queue while older data is inside CPE
-            if (eqd_valid && ed_st == ST_HEADER && cm_level != 0)
-                st_hq_held <= 1'b1;
         end
     end
 
@@ -677,7 +742,7 @@ module rx_freq_domain #(
         if (rst) begin
             st_seq_err <= 1'b0; cm_exp_sc <= 8'd0;
         end else begin
-            if (cm_ovf || cm_unf || hq_ovf) st_seq_err <= 1'b1;
+            if (cm_ovf || cm_unf) st_seq_err <= 1'b1;
             // CPE must emit each symbol's data items in sc order.
             if (cpe_ov) begin
                 if (cm_sc != cm_exp_sc) st_seq_err <= 1'b1;

@@ -189,16 +189,13 @@ module rx_top #(
         end
     end
 
-    // ---- C1 bundle, from rx_bit_domain ----
+    // ---- C1: frame config, from rx_freq_domain's header decoder (same clock) ----
     wire       cfg_valid, cfg_err;
     wire [1:0] cfg_fseq;
-    wire [2:0] cfg_mod;
-    wire [7:0] cfg_c2_syms;
-    wire [1:0] cfg_dmrs_period;
 
     // TD's own frame count, for the C1 qualification below. The old TD has
-    // no fseq; rx_bit_domain holds a bundle until the NEXT frame's replaces
-    // it, so without this the TD could read the previous frame's length.
+    // no fseq; FD holds a bundle until the NEXT frame's replaces it, so
+    // without this the TD could read the previous frame's length.
     reg  [1:0] td_fseq;
     reg        td_first;
     always @(posedge clk) begin
@@ -210,6 +207,12 @@ module rx_top #(
     end
     assign td_cfg_valid = cfg_valid && (cfg_fseq == td_fseq);
 
+
+    // header descriptor (FD -> BIT), packed {fseq, ok, len, mod, crc, fec0,
+    // fec1, dmrs, c2_len, user, 1'b0}
+    wire         fd_dsc_valid;
+    wire [106:0] fd_dsc;
+    assign fd_dsc[0] = 1'b0;
 
     // ---- FD -> BIT interface ----
     wire              fd_out_valid, fd_out_ready;
@@ -229,8 +232,11 @@ module rx_top #(
         .in_sym_idx(i1_sym), .in_stype({1'b0, fft_stype}), .in_fseq(i1_fseq),
         .in_frame_start(a_new_frame),
         .cfg_valid(cfg_valid), .cfg_err(cfg_err), .cfg_fseq(cfg_fseq),
-        .cfg_mod(cfg_mod), .cfg_body_syms(cfg_body_syms),
-        .cfg_c2_syms(cfg_c2_syms), .cfg_dmrs_period(cfg_dmrs_period),
+        .cfg_body_syms(cfg_body_syms),
+        .dsc_valid(fd_dsc_valid), .dsc_fseq(fd_dsc[106:105]), .dsc_ok(fd_dsc[104]),
+        .dsc_len_bits(fd_dsc[103:88]), .dsc_mod(fd_dsc[87:80]), .dsc_crc(fd_dsc[79:77]),
+        .dsc_fec0(fd_dsc[76:72]), .dsc_fec1(fd_dsc[71:67]), .dsc_dmrs(fd_dsc[66:65]),
+        .dsc_c2_len(fd_dsc[64:49]), .dsc_user(fd_dsc[48:1]),
         .out_valid(fd_out_valid), .out_ready(fd_out_ready), .out_llr(fd_out_llr),
         .out_n(fd_out_n), .out_sc(fd_out_sc), .out_sym_idx(fd_out_sym_idx),
         .out_stype(fd_out_stype), .out_fseq(fd_out_fseq),
@@ -239,7 +245,7 @@ module rx_top #(
         .st_b1_overflow(fd_err[0]), .st_b2_overflow(fd_err[1]),
         .st_seq_err(fd_err[2]), .st_fseq_collision(fd_err[3]),
         .st_hdr_no_train(fd_err[4]), .st_cfg_unsupported(fd_err[5]),
-        .st_hq_held(), .st_b1_level(), .st_b1_hwm(fd_b1_hwm), .st_b2_hwm(fd_b2_hwm));
+        .st_b1_level(), .st_b1_hwm(fd_b1_hwm), .st_b2_hwm(fd_b2_hwm));
 
     // =================================================================
     // Clock crossing (infrastructure, like an AXIS clock converter in a
@@ -265,18 +271,15 @@ module rx_top #(
         .r_data({bd_in_llr, bd_in_n, bd_in_sc, bd_in_sym_idx, bd_in_stype,
                  bd_in_fseq, bd_in_ss, bd_in_se, bd_in_fs, bd_in_fe}));
 
-    // C1 config: published on clk_bd, used on clk (FD, TD): atomic bundle
-    wire       bd_cfg_valid, bd_cfg_err;
-    wire [1:0] bd_cfg_fseq, bd_cfg_dmrs;
-    wire [2:0] bd_cfg_mod;
-    wire [7:0] bd_cfg_body, bd_cfg_c2;
-    cdc_bundle #(.WIDTH(25)) u_c1_cdc (
-        .src_clk(clk_bd), .src_rst(rst_bd),
-        .src_data({bd_cfg_valid, bd_cfg_err, bd_cfg_fseq, bd_cfg_mod, bd_cfg_body,
-                   bd_cfg_c2, bd_cfg_dmrs}),
-        .dst_clk(clk), .dst_rst(rst),
-        .dst_data({cfg_valid, cfg_err, cfg_fseq, cfg_mod, cfg_body_syms,
-                   cfg_c2_syms, cfg_dmrs_period}));
+    // Header descriptor: one per frame, in order, through its own async
+    // FIFO. FD never stalls on it (4 entries; at most ~2 frames in flight).
+    wire         bd_dsc_valid, bd_dsc_ready;
+    wire [106:0] bd_dsc;
+    cdc_async_fifo #(.WIDTH(107), .DEPTH(4)) u_dsc_cdc (
+        .wclk(clk), .wrst(rst), .w_valid(fd_dsc_valid), .w_ready(),
+        .w_data(fd_dsc),
+        .rclk(clk_bd), .rrst(rst_bd), .r_valid(bd_dsc_valid), .r_ready(bd_dsc_ready),
+        .r_data(bd_dsc));
 
     // =================================================================
     // Bit domain (clk_bd): FD->BIT stream in, C1 out, bytes out.
@@ -292,9 +295,12 @@ module rx_top #(
         .in_stype(bd_in_stype), .in_fseq(bd_in_fseq),
         .in_sym_start(bd_in_ss), .in_sym_end(bd_in_se),
         .in_frame_start(bd_in_fs), .in_frame_end(bd_in_fe),
-        .cfg_valid(bd_cfg_valid), .cfg_err(bd_cfg_err), .cfg_fseq(bd_cfg_fseq),
-        .cfg_mod(bd_cfg_mod), .cfg_body_syms(bd_cfg_body),
-        .cfg_c2_syms(bd_cfg_c2), .cfg_dmrs_period(bd_cfg_dmrs),
+        .dsc_valid(bd_dsc_valid), .dsc_ready(bd_dsc_ready),
+        .dsc_fseq(bd_dsc[106:105]), .dsc_ok(bd_dsc[104]), .dsc_len_bits(bd_dsc[103:88]),
+        .dsc_mod(bd_dsc[87:80]), .dsc_crc(bd_dsc[79:77]), .dsc_fec0(bd_dsc[76:72]),
+        .dsc_fec1(bd_dsc[71:67]), .dsc_dmrs(bd_dsc[66:65]), .dsc_c2_len(bd_dsc[64:49]),
+        .dsc_user(bd_dsc[48:1]),
+        .hdr_valid(hdr_valid), .hdr_dmrs(dmrs_code),
         .hdr_payload_len_bits(payload_len_bits), .hdr_mod_scheme(mod_scheme),
         .hdr_fec0(fec0_code), .hdr_fec1(fec1_code), .hdr_crc(crc_code),
         .hdr_c2_len_bytes(c2_len_bytes), .hdr_user(user_data),
@@ -303,6 +309,4 @@ module rx_top #(
         .out_fseq(), .frame_done(frame_done),
         .st_cb_overflow(fifo_overflow), .st_unit_collision(bd_err[0]),
         .st_seq_err(bd_err[1]), .st_cb_hwm(bd_cb_hwm));
-    assign hdr_valid = bd_cfg_valid;      // clk_bd domain, with the header fields
-    assign dmrs_code = bd_cfg_dmrs;
 endmodule

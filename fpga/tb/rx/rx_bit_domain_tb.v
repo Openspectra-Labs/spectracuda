@@ -3,20 +3,18 @@
 //
 // Built once (run_bd_stage.py); every scenario is a run with plusargs.
 //
-//   +i2=FILE    FD->BIT items: fseq sym sc stype n l0..l5 ss se fs fe
+//   +i2=FILE    FD->BIT DATA items: fseq sym sc stype n l0..l5 ss se fs fe
 //   +o1=FILE    expected output bytes: byte last fseq
-//   +c1=FILE    expected config publications, in order:
-//               fseq valid err mod body len fec0 fec1 crc
-//   +enc= +units= +rows= +cols=   host geometry (H8: one value per run)
+//   +c1=FILE    header descriptors FD sends, one per frame in order:
+//               fseq ok len mod crc fec0 fec1 dmrs c2_len user(hex)
 //   +cps_num= +cps_den=  pacing: a symbol's 216 groups one per C clocks,
 //               then the rest of the 288*C symbol period idle
 //   +burst=1    groups back to back (worst case for the coded-bit FIFO)
-//   +corrupt=1  invert every header bit (header must be rejected)
 //
-// Emulates FD's B1: a frame's DATA is held until BD has published a VALID
-// config for that fseq; on cfg_err the frame's DATA is never sent.
-// Checks every byte / out_last / out_fseq, every published C1 bundle, the
-// status flags, and valid/ready (an item is held until accepted).
+// Emulates FD: each frame's descriptor goes first, then its DATA; a frame
+// whose descriptor is not ok has its DATA dropped (FD's B1 does that).
+// Checks every byte / out_last / out_fseq, the host header fields after
+// each descriptor, the status flags, and valid/ready.
 // ============================================================
 `timescale 1ns / 1ps
 
@@ -44,13 +42,18 @@ module rx_bit_domain_tb;
     reg  [7:0]  in_sc = 0, in_sym = 0;
     reg  [1:0]  in_fseq = 0;
     reg         in_ss = 0, in_se = 0, in_fs = 0, in_fe = 0;
-    reg  [15:0] enc = 0;
-    reg  [12:0] units = 0, rows = 0, cols = 0;
+    reg         dsc_valid = 0;
+    wire        dsc_ready;
+    reg  [1:0]  d_fseq = 0, d_dmrs = 0;
+    reg         d_ok = 0;
+    reg  [15:0] d_len = 0, d_c2 = 0;
+    reg  [7:0]  d_mod = 0;
+    reg  [2:0]  d_crc = 0;
+    reg  [4:0]  d_f0 = 0, d_f1 = 0;
+    reg  [47:0] d_user = 0;
 
-    wire        cfg_valid, cfg_err;
-    wire [1:0]  cfg_fseq, cfg_dmrs;
-    wire [2:0]  cfg_mod;
-    wire [7:0]  cfg_body, cfg_c2;
+    wire        h_valid;
+    wire [1:0]  h_dmrs;
     wire [15:0] h_len;
     wire [7:0]  h_mod;
     wire [4:0]  h_f0, h_f1;
@@ -67,9 +70,10 @@ module rx_bit_domain_tb;
         .in_sc(in_sc), .in_sym_idx(in_sym), .in_stype(in_stype), .in_fseq(in_fseq),
         .in_sym_start(in_ss), .in_sym_end(in_se), .in_frame_start(in_fs),
         .in_frame_end(in_fe),
-        .cfg_valid(cfg_valid), .cfg_err(cfg_err), .cfg_fseq(cfg_fseq),
-        .cfg_mod(cfg_mod), .cfg_body_syms(cfg_body), .cfg_c2_syms(cfg_c2),
-        .cfg_dmrs_period(cfg_dmrs),
+        .dsc_valid(dsc_valid), .dsc_ready(dsc_ready), .dsc_fseq(d_fseq), .dsc_ok(d_ok),
+        .dsc_len_bits(d_len), .dsc_mod(d_mod), .dsc_crc(d_crc), .dsc_fec0(d_f0),
+        .dsc_fec1(d_f1), .dsc_dmrs(d_dmrs), .dsc_c2_len(d_c2), .dsc_user(d_user),
+        .hdr_valid(h_valid), .hdr_dmrs(h_dmrs),
         .hdr_payload_len_bits(h_len), .hdr_mod_scheme(h_mod),
         .hdr_fec0(h_f0), .hdr_fec1(h_f1), .hdr_crc(h_crc), .hdr_c2_len_bytes(), .hdr_user(),
         .out_valid(out_valid), .out_byte(out_byte), .out_last(out_last),
@@ -85,14 +89,16 @@ module rx_bit_domain_tb;
     integer ni = 0;
     reg [7:0] o_b [0:MAXO-1]; reg o_l [0:MAXO-1]; reg [1:0] o_fq [0:MAXO-1];
     integer no = 0;
-    integer c_fq[0:15], c_v[0:15], c_e[0:15], c_md[0:15], c_bd[0:15],
-            c_len[0:15], c_f0[0:15], c_f1[0:15], c_crc[0:15];
+    integer c_fq[0:15], c_ok[0:15], c_len[0:15], c_md[0:15], c_crc[0:15],
+            c_f0[0:15], c_f1[0:15], c_dp[0:15], c_c2[0:15];
+    reg [47:0] c_us[0:15];
     integer nc = 0;
-    integer cps_num = 1, cps_den = 1, burst = 0, corrupt = 0, tmp;
+    integer cps_num = 1, cps_den = 1, burst = 0, tmp;
     reg [1023:0] fname;
 
     task load;
         integer fd, r, a0,a1,a2,a3,a4,a5,a6,a7,a8,a9,a10,a11,a12,a13,a14;
+        reg [47:0] us;
         begin
             if (!$value$plusargs("i2=%s", fname)) $fatal(1, "need +i2=");
             fd = $fopen(fname, "r");
@@ -117,51 +123,45 @@ module rx_bit_domain_tb;
             if (!$value$plusargs("c1=%s", fname)) $fatal(1, "need +c1=");
             fd = $fopen(fname, "r");
             while (!$feof(fd)) begin
-                r = $fscanf(fd, "%d %d %d %d %d %d %d %d %d\n", a0,a1,a2,a3,a4,a5,a6,a7,a8);
-                if (r == 9) begin
-                    c_fq[nc] = a0; c_v[nc] = a1; c_e[nc] = a2; c_md[nc] = a3; c_bd[nc] = a4;
-                    c_len[nc] = a5; c_f0[nc] = a6; c_f1[nc] = a7; c_crc[nc] = a8; nc = nc + 1;
+                r = $fscanf(fd, "%d %d %d %d %d %d %d %d %d %h\n", a0,a1,a2,a3,a4,a5,a6,a7,a8,us);
+                if (r == 10) begin
+                    c_fq[nc] = a0; c_ok[nc] = a1; c_len[nc] = a2; c_md[nc] = a3; c_crc[nc] = a4;
+                    c_f0[nc] = a5; c_f1[nc] = a6; c_dp[nc] = a7; c_c2[nc] = a8; c_us[nc] = us;
+                    nc = nc + 1;
                 end
             end
             $fclose(fd);
-            void'($value$plusargs("enc=%d", tmp)); enc = tmp;
-            void'($value$plusargs("units=%d", tmp)); units = tmp;
-            void'($value$plusargs("rows=%d", tmp)); rows = tmp;
-            void'($value$plusargs("cols=%d", tmp)); cols = tmp;
             void'($value$plusargs("cps_num=%d", cps_num));
             void'($value$plusargs("cps_den=%d", cps_den));
             void'($value$plusargs("burst=%d", burst));
-            void'($value$plusargs("corrupt=%d", corrupt));
-            $display("TB: %0d input items, %0d expected bytes, %0d expected configs, C=%0d/%0d burst=%0d corrupt=%0d",
-                     ni, no, nc, cps_num, cps_den, burst, corrupt);
+            $display("TB: %0d input items, %0d expected bytes, %0d descriptors, C=%0d/%0d burst=%0d",
+                     ni, no, nc, cps_num, cps_den, burst);
         end
     endtask
 
     integer cyc = 0;
     always @(posedge clk) cyc <= cyc + 1;
 
-    // ---------------- C1 monitor ----------------
-    integer ci = 0, cfg_errors = 0, last_hdr_acc = -1, cfg_lat_max = 0;
-    reg pv = 0, pe = 0; reg [1:0] pf = 0;
-    always @(posedge clk) if (!rst) begin
-        if ((cfg_valid && !(pv && pf == cfg_fseq)) || (cfg_err && !(pe && pf == cfg_fseq))) begin
-            if (last_hdr_acc >= 0 && cyc - last_hdr_acc > cfg_lat_max) cfg_lat_max = cyc - last_hdr_acc;
-            if (ci >= nc) begin
-                cfg_errors = cfg_errors + 1; $display("TB: EXTRA config publication fseq=%0d", cfg_fseq);
-            end else begin
-                if (cfg_fseq != c_fq[ci] || cfg_valid != c_v[ci][0] || cfg_err != c_e[ci][0] ||
-                    (c_v[ci] && (cfg_mod != c_md[ci] || cfg_body != c_bd[ci] || h_len != c_len[ci] ||
-                                 h_f0 != c_f0[ci] || h_f1 != c_f1[ci] || h_crc != c_crc[ci]))) begin
-                    cfg_errors = cfg_errors + 1;
-                    $display("TB: CONFIG MISMATCH #%0d: got fq=%0d v=%0d e=%0d mod=%0d body=%0d len=%0d f0=%0d f1=%0d crc=%0d | want fq=%0d v=%0d e=%0d mod=%0d body=%0d len=%0d f0=%0d f1=%0d crc=%0d",
-                             ci, cfg_fseq, cfg_valid, cfg_err, cfg_mod, cfg_body, h_len, h_f0, h_f1, h_crc,
-                             c_fq[ci], c_v[ci], c_e[ci], c_md[ci], c_bd[ci], c_len[ci], c_f0[ci], c_f1[ci], c_crc[ci]);
-                end
-                ci = ci + 1;
+    // ---------------- descriptors: sent ahead of each frame, like FD ----------------
+    integer ci = 0, cfg_errors = 0;
+    task send_desc;
+        begin
+            @(negedge clk);
+            d_fseq = c_fq[ci]; d_ok = c_ok[ci][0]; d_len = c_len[ci]; d_mod = c_md[ci];
+            d_crc = c_crc[ci]; d_f0 = c_f0[ci]; d_f1 = c_f1[ci]; d_dmrs = c_dp[ci];
+            d_c2 = c_c2[ci]; d_user = c_us[ci];
+            dsc_valid = 1;
+            while (!dsc_ready) @(negedge clk);
+            @(negedge clk); dsc_valid = 0;
+            // the host's view of the header follows the descriptor
+            if (h_valid != d_ok || h_len != d_len || h_mod != d_mod || h_dmrs != d_dmrs ||
+                h_f0 != d_f0 || h_f1 != d_f1 || h_crc != d_crc) begin
+                cfg_errors = cfg_errors + 1;
+                $display("TB: HEADER FIELDS MISMATCH for descriptor %0d", ci);
             end
+            ci = ci + 1;
         end
-        pv <= cfg_valid; pe <= cfg_err; pf <= cfg_fseq;
-    end
+    endtask
 
     // ---------------- driver (valid/ready, FD-like DATA gating) ----------------
     function integer clocks_for(input integer n);
@@ -174,13 +174,11 @@ module rx_bit_domain_tb;
         integer w;
         begin
             while (ii < ni) begin
-                // FD's B1: a frame's DATA waits for a valid config for it
-                if (i_st[ii] == 3 && (ii == 0 || i_st[ii-1] != 3)) begin
-                    while (!((cfg_valid && cfg_fseq == i_fq[ii]) || (cfg_err && cfg_fseq == i_fq[ii])))
-                        @(negedge clk);
-                    skip_frame = cfg_err && cfg_fseq == i_fq[ii];
+                // a frame starts on its first DATA item: its descriptor first
+                if (i_mk[ii][1]) begin
+                    skip_frame = !c_ok[ci][0];
+                    send_desc;
                 end
-                if (i_st[ii] != 3) skip_frame = 0;
                 if (skip_frame) begin ii = ii + 1; end
                 else begin
                     @(negedge clk);
@@ -189,7 +187,6 @@ module rx_bit_domain_tb;
                     // transfer then happens on the next rising edge.
                     while (!in_ready) begin rdy_low = rdy_low + 1; @(negedge clk); end
                     @(posedge clk);
-                    if (i_st[ii] == 1 && i_mk[ii][2]) last_hdr_acc = cyc;
                     ii = ii + 1;
                     // pacing: groups one per C clocks, then a 72-group gap per symbol
                     if (!burst) begin
@@ -214,8 +211,6 @@ module rx_bit_domain_tb;
             begin : mk_llr
                 integer b; reg [23:0] v;
                 v = i_llr[k];
-                // corrupt mode: flip the header's bit (negate its LLR)
-                if (i_st[k] == 1 && corrupt) v[3:0] = (v[3] ? 4'd7 : 4'b1001);
                 for (b = 0; b < 6; b = b + 1)
                     if (LLR_W == 1) in_llr[b] = (b < i_n[k]) ? v[4*b+3] : 1'b0;
                     else            in_llr[b*LLR_W +: LLR_W] = (b < i_n[k]) ? v[4*b +: 4] : 4'd0;
@@ -259,14 +254,14 @@ module rx_bit_domain_tb;
         rst = 0;
         drive;
         t0 = cyc;
-        while ((oi < no || ci < nc) && cyc < t0 + 3000000) @(posedge clk);
+        while (ci < nc) send_desc;          // descriptors of frames with no DATA left
+        while (oi < no && cyc < t0 + 3000000) @(posedge clk);
         repeat (5000) @(posedge clk);
-        $display("TB: bytes %0d/%0d, byte mismatches %0d, extra %0d; configs %0d/%0d, config errors %0d",
+        $display("TB: bytes %0d/%0d, byte mismatches %0d, extra %0d; descriptors %0d/%0d, header field errors %0d",
                  oi, no, errors, extra, ci, nc, cfg_errors);
         $display("TB: flags cb_overflow=%0d unit_collision=%0d seq_err=%0d; in_ready low %0d clk",
                  cb_ovf, unit_col, seq_err, rdy_low);
-        $display("TB: CB high-water %0d of %0d; config latency (last header item in -> publish) %0d clk",
-                 cb_hwm, 128*216, cfg_lat_max);
+        $display("TB: CB high-water %0d of %0d", cb_hwm, 128*216);
         if (oi == no && errors == 0 && extra == 0 && ci == nc && cfg_errors == 0 &&
             !cb_ovf && !unit_col && !seq_err)
             $display("TB_RESULT PASS");

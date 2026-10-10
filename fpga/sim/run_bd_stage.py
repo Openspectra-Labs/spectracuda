@@ -1,8 +1,9 @@
 """Standalone tests of rx_bit_domain against the fixtures/frames/ reference dumps.
 
-Input is each case's i2.txt (what FD handed the bit domain in the
-pre-refactor RTL); expected outputs are its o1.txt bytes and its c1.txt
-config. Builds tb/rx/rx_bit_domain_tb.v once; every scenario is a run.
+Input is each case's i2.txt (the DATA FD handed the bit domain) and a header
+descriptor built from its c1.txt (FD decodes the header and sends one per
+frame); expected output is its o1.txt payload bytes. Builds
+tb/rx/rx_bit_domain_tb.v once; every scenario is a run.
 
     python run_bd_stage.py          # all scenarios
     python run_bd_stage.py --quick  # normal pacing, C=1 and C=10
@@ -11,10 +12,8 @@ Scenarios:
   normal     FD-like pacing (a symbol's groups one per C clocks)
   burst      groups back to back: worst case for the coded-bit FIFO
   twoframes  the same frame twice, back to back, fseq 0 then 1: the second
-             must not inherit anything from the first (H8: one host
-             geometry per run, so both frames are the same case)
-  err        header bits inverted: the header must be rejected (cfg_err)
-             and no bytes may come out
+             must not inherit anything from the first
+  err        a descriptor with ok = 0 (FD drops that frame's DATA): no bytes
 """
 from __future__ import annotations
 
@@ -30,7 +29,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # fpga/
 GOLD = os.path.join(HERE, "fixtures/frames")
 N_DATA = 216
 SRCS = ["tb/rx/rx_bit_domain_tb.v", "rtl/rx/rx_bit_domain.v", "rtl/rx/il2_deint.v", "rtl/common/sync_fifo_fwft.v",
-        "rtl/rx/header_decode_v3.v", "rtl/common/viterbi_dec.v", "rtl/common/viterbi_dec_ovl.v", "rtl/common/viterbi_dec_soft.v", "rtl/rx/deinterleaver.v", "rtl/rx/rs_dec.v"]
+        "rtl/common/viterbi_dec.v", "rtl/common/viterbi_dec_ovl.v", "rtl/common/viterbi_dec_soft.v", "rtl/rx/deinterleaver.v", "rtl/rx/rs_dec.v"]
 
 
 def rows(path):
@@ -46,12 +45,14 @@ def frame(case, fseq):
     for i, r in enumerate(i2):
         sym, sc, st = r[1], r[2], r[3]
         items.append(r + [int(sc == 0), int(sc == N_DATA - 1),
-                          int(st == 1 and sym == 1 and sc == 0), int(i == last_data)])
+                          int(st == 3 and sym == 3 and sc == 0), int(i == last_data)])
     o1 = [int(l) for l in open(os.path.join(d, "o1.txt")) if l.strip()]
     out = [[b, int(k == len(o1) - 1), fseq] for k, b in enumerate(o1)]
     c1 = {k: int(v) for k, v in (l.split() for l in open(os.path.join(d, "c1.txt")) if l.strip())}
-    cfg = [fseq, 1, 0, c1["cfg_mod"], c1["cfg_body_syms"], c1["cfg_payload_len_bits"],
-           c1["cfg_fec0"], c1["cfg_fec1"], c1["cfg_crc"]]
+    # descriptor: fseq ok len mod crc fec0 fec1 dmrs c2_len user(hex)
+    cfg = [fseq, 1, c1["cfg_payload_len_bits"], c1["cfg_mod"], c1["cfg_crc"], c1["cfg_fec0"],
+           c1["cfg_fec1"], c1.get("cfg_dmrs_period", 0), c1.get("cfg_c2_len", 0),
+           f'{c1.get("cfg_user", 0):012x}']
     meta = json.load(open(os.path.join(d, "meta.json")))
     return items, out, cfg, meta
 
@@ -99,8 +100,7 @@ def main():
             i2b, o2, c2, _ = frame(case, 1)
             items, out, cfgs = items + i2b, out + o2, [cfg, c2]
         elif mode == "err":
-            items = [x for x in items if x[3] == 1]          # FD never sends its DATA
-            out, cfgs = [], [[0, 0, 1, 0, 0, 0, 0, 0, 0]]
+            out, cfgs = [], [[0, 0] + cfg[2:]]               # FD drops its DATA
         else:
             cfgs = [cfg]
         tag = f"{case} C={c} {mode}"
@@ -108,27 +108,24 @@ def main():
         write(base + ".i2", items); write(base + ".o1", out); write(base + ".c1", cfgs)
         num, den = (5, 2) if c == 2.5 else (int(c), 1)
         res = subprocess.run([binary, f"+i2={base}.i2", f"+o1={base}.o1", f"+c1={base}.c1",
-                              f"+enc={meta['cfg_encoded_bits']}", f"+units={meta['cfg_di_units']}",
-                              f"+rows={meta['cfg_di_rows']}", f"+cols={meta['cfg_di_cols']}",
                               f"+cps_num={num}", f"+cps_den={den}",
-                              f"+burst={int(mode == 'burst')}", f"+corrupt={int(mode == 'err')}"],
+                              f"+burst={int(mode == 'burst')}"], cwd=HERE,
                              capture_output=True, text=True)
         txt = res.stdout + res.stderr
         ok = "TB_RESULT PASS" in txt
         hw = next((l[4:] for l in txt.splitlines() if "CB high-water" in l), "")
         print(f"{'PASS' if ok else 'FAIL'}  {tag:48s} {hw}")
         import re
-        m = re.search(r"high-water (\d+) .* latency .* (\d+) clk", hw)
+        m = re.search(r"high-water (\d+)", hw)
         if m:
-            worst_cb = max(worst_cb, int(m.group(1))); worst_lat = max(worst_lat, int(m.group(2)))
+            worst_cb = max(worst_cb, int(m.group(1)))
         if not ok:
             fails += 1
             for l in txt.splitlines():
                 if l.startswith("TB: ") and "high-water" not in l:
                     print("        " + l[4:])
     print(f"\n{len(tests) - fails}/{len(tests)} passed")
-    print(f"max coded-bit FIFO occupancy: {worst_cb} of {128*216}; "
-          f"max config latency (last header item in -> publish): {worst_lat} clk")
+    print(f"max coded-bit FIFO occupancy: {worst_cb} of {128*216}")
     if fails == 0:
         shutil.rmtree(wdir, ignore_errors=True)
     sys.exit(1 if fails else 0)

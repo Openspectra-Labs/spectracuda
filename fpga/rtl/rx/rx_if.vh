@@ -6,7 +6,8 @@
 //
 //   I1  rx_time_domain -> rx_freq_domain   FFT bins, no backpressure
 //   I2  rx_freq_domain -> rx_bit_domain    LLR groups, valid/ready
-//   C1  rx_bit_domain  -> TD / FD / host   per-frame config bundle
+//   C1  rx_freq_domain -> TD             per-frame config (header decoded in FD)
+//   HD  rx_freq_domain -> rx_bit_domain  per-frame header descriptor (CDC FIFO)
 //
 // Included INSIDE a module body (localparams, not macros). Changing any
 // value here is an interface change: update the design doc first.
@@ -18,7 +19,8 @@
 
 // ---- symbol type, 3 bits, one enum for the whole receiver ----------
 //   TD assigns TRAIN / HEADER / BODY.  FD refines BODY into DATA / DMRS /
-//   C2.  I2 only ever carries HEADER, DATA, C2.  DMRS never leaves FD.
+//   C2.  I2 only ever carries DATA (later C2): the header is decoded in FD
+//   and DMRS never leaves FD.
 localparam integer STYPE_W   = 3;
 localparam [2:0]   ST_TRAIN  = 3'd0;
 localparam [2:0]   ST_HEADER = 3'd1;

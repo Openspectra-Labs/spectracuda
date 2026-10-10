@@ -45,6 +45,8 @@ TX:  bytes -> CRC -> RS(255,223) -> byte interleaver -> conv 1/2 -> interleaver2
            -> FD: map + grid (pilots, DMRS)  -> TD: IFFT + CP + preamble -> AD9361
 RX:  AD9361 -> TD: sync, CFO, FFT -> FD: chan-est (+DMRS), MMSE, CPE, soft demap
            -> de-interleaver2 -> soft Viterbi -> byte de-interleaver -> RS -> CRC -> bytes
+     header: FD decodes it (32-state/clock Viterbi, ~5.5 us, < 1 symbol at 40 Msps),
+           publishes mod / DMRS / length to FD + TD, sends a descriptor to BIT
 ```
 
 TX and RX are separate chains. Each is three stages on documented interfaces:
@@ -200,9 +202,9 @@ compared against the OpenOFDM equivalent
 | # | Step | Done when |
 |---|---|---|
 | 0 | Close timing (100 MHz, 125 MHz); coded FIFO 27 -> 3 BRAM; soft block <= 500 LUT | timing met in one Vivado run; FD/BD/loopback pass |
-| 1 | Protected header, TX + RX (RX decodes it on the shared soft Viterbi) | header test vs Python; frames decode; within budget |
-| 2 | DMRS, TX + RX (port from `wip/v3-dmrs-soft`) | v3 RX matrix + TX vs Python + loopback pass with DMRS 16/32/64 |
-| 3 | RS(255,223) + CRC + byte interleaver into TX and RX | bytes in == bytes out through the full FPGA chain, incl. corrected errors |
+| 1 | Protected header, TX + RX — **done** (decoder in FD since 2026-10-10, no BIT round trip) | header test vs Python; frames decode; within budget |
+| 2 | DMRS, TX + RX — **done in sim** | v3 RX matrix + TX vs Python + loopback pass with DMRS 16/32/64 |
+| 3 | RS(255,223) + CRC + byte interleaver into TX and RX — **done in sim** | bytes in == bytes out through the full FPGA chain, incl. corrected errors |
 | 4 | RISC-V MCU + lower MAC: TDD timer + scheduler, frame sizing, AD9361 control, UM/AM | TDD loop runs on the board; MAC matches Python behaviour |
 | 5 | Integrate the modem into the LiteX platform (AD9364 PHY, packet buffers, PCIe / USB DMA); over-the-air test | packets over the air between two boards |
 | 6 (v2) | C2 / MAVLink region | MAVLink survives when video does not |

@@ -11,22 +11,19 @@
 //                (a new frame starts at sym 0, bin 0)
 //   +exp=FILE    expected FD->BIT items, one per line:
 //                fseq sym sc stype n l0 l1 l2 l3 l4 l5 ss se fs fe
-//   +cfg=FILE    config events, one per line:
-//                trig_frame delay valid err fseq mod body c2 dmrs
-//                Event i drives the C1 bundle `delay` clocks after the
-//                LAST header item of the trig_frame-th frame (0-based, in
-//                arrival order -- fseq values repeat) was accepted on the
-//                output (i.e. after the bit domain could have parsed it),
-//                and holds it until event i+1. Events fire in file order.
+//   +cfg=FILE    expected header descriptors (FD decodes the header
+//                itself), one per frame in order:
+//                fseq ok body_syms len_bits mod dmrs
+//                every dsc_valid pulse is checked against the next line
 //   +cps_num=N +cps_den=D  clocks per input sample = N/D (bins arrive one
 //                per sample period, 256 bins then a 32-sample CP gap)
 //   +stall=P     out_ready low with probability P percent (LFSR)
 //   +gap=G       idle samples between frames
 //
 // Checks: every accepted output item against +exp (all fields); every
-// field stable while out_valid && !out_ready; no extra outputs; B1/B2
-// overflow, sequence errors and unsupported-config flags all 0; B1 empty
-// at the end. Prints "TB_RESULT PASS" or "TB_RESULT FAIL".
+// field stable while out_valid && !out_ready; no extra outputs; every
+// descriptor; B1/B2 overflow, sequence errors and unsupported-config flags
+// all 0; B1 empty at the end. Prints "TB_RESULT PASS" or "TB_RESULT FAIL".
 // ============================================================
 `timescale 1ns / 1ps
 
@@ -51,10 +48,13 @@ module rx_freq_domain_tb;
     reg  [1:0]  in_fseq = 0;
     reg         in_fs = 0;
 
-    reg         cfg_valid = 0, cfg_err = 0;
-    reg  [1:0]  cfg_fseq = 0, cfg_dmrs = 0;
-    reg  [2:0]  cfg_mod = 0;
-    reg  [7:0]  cfg_body = 0, cfg_c2 = 0;
+    wire        cfg_valid, cfg_err;
+    wire [1:0]  cfg_fseq;
+    wire [7:0]  cfg_body;
+    wire        dsc_valid, dsc_ok;
+    wire [1:0]  dsc_fseq, dsc_dmrs;
+    wire [15:0] dsc_len;
+    wire [7:0]  dsc_mod;
 
     wire        out_valid;
     reg         out_ready = 1;
@@ -63,7 +63,7 @@ module rx_freq_domain_tb;
     wire [7:0]  out_sc, out_sym;
     wire [1:0]  out_fseq;
     wire        out_ss, out_se, out_fs, out_fe;
-    wire        b1_ovf, b2_ovf, seq_err, cfg_uns, fseq_col, hdr_no_tr, hq_held;
+    wire        b1_ovf, b2_ovf, seq_err, cfg_uns, fseq_col, hdr_no_tr;
     wire [11:0] b1_level, b1_hwm;
     wire [9:0]  b2_hwm;
 
@@ -73,8 +73,10 @@ module rx_freq_domain_tb;
         .in_sym_idx(in_sym), .in_stype(in_stype), .in_fseq(in_fseq),
         .in_frame_start(in_fs),
         .cfg_valid(cfg_valid), .cfg_err(cfg_err), .cfg_fseq(cfg_fseq),
-        .cfg_mod(cfg_mod), .cfg_body_syms(cfg_body), .cfg_c2_syms(cfg_c2),
-        .cfg_dmrs_period(cfg_dmrs),
+        .cfg_body_syms(cfg_body),
+        .dsc_valid(dsc_valid), .dsc_fseq(dsc_fseq), .dsc_ok(dsc_ok), .dsc_len_bits(dsc_len),
+        .dsc_mod(dsc_mod), .dsc_crc(), .dsc_fec0(), .dsc_fec1(), .dsc_dmrs(dsc_dmrs),
+        .dsc_c2_len(), .dsc_user(),
         .out_valid(out_valid), .out_ready(out_ready), .out_llr(out_llr),
         .out_n(out_n), .out_sc(out_sc), .out_sym_idx(out_sym),
         .out_stype(out_stype), .out_fseq(out_fseq),
@@ -82,7 +84,7 @@ module rx_freq_domain_tb;
         .out_frame_start(out_fs), .out_frame_end(out_fe),
         .st_b1_overflow(b1_ovf), .st_b2_overflow(b2_ovf),
         .st_seq_err(seq_err), .st_cfg_unsupported(cfg_uns),
-        .st_fseq_collision(fseq_col), .st_hdr_no_train(hdr_no_tr), .st_hq_held(hq_held),
+        .st_fseq_collision(fseq_col), .st_hdr_no_train(hdr_no_tr),
         .st_b1_level(b1_level), .st_b1_hwm(b1_hwm), .st_b2_hwm(b2_hwm));
 
     // ---------------- files ----------------
@@ -99,9 +101,8 @@ module rx_freq_domain_tb;
     reg  [3:0]  e_mk [0:MAXE-1];          // {ss, se, fs, fe}
     integer ne = 0;
 
-    integer c_tf[0:MAXC-1], c_dl[0:MAXC-1], c_v[0:MAXC-1], c_e[0:MAXC-1],
-            c_fq[0:MAXC-1], c_md[0:MAXC-1], c_bd[0:MAXC-1], c_c2[0:MAXC-1],
-            c_dp[0:MAXC-1];
+    integer c_fq[0:MAXC-1], c_ok[0:MAXC-1], c_bd[0:MAXC-1], c_ln[0:MAXC-1],
+            c_md[0:MAXC-1], c_dp[0:MAXC-1];
     integer nc = 0;
 
     integer cps_num = 1, cps_den = 1, stall = 0, gap = 64;
@@ -140,10 +141,10 @@ module rx_freq_domain_tb;
             if (!$value$plusargs("cfg=%s", fname)) $fatal(1, "need +cfg=");
             fd = $fopen(fname, "r");
             while (!$feof(fd)) begin
-                r = $fscanf(fd, "%d %d %d %d %d %d %d %d %d\n", a0, a1, a2, a3, a4, a5, a6, a7, a8);
-                if (r == 9) begin
-                    c_tf[nc] = a0; c_dl[nc] = a1; c_v[nc] = a2; c_e[nc] = a3; c_fq[nc] = a4;
-                    c_md[nc] = a5; c_bd[nc] = a6; c_c2[nc] = a7; c_dp[nc] = a8; nc = nc + 1;
+                r = $fscanf(fd, "%d %d %d %d %d %d\n", a0, a1, a2, a3, a4, a5);
+                if (r == 6) begin
+                    c_fq[nc] = a0; c_ok[nc] = a1; c_bd[nc] = a2; c_ln[nc] = a3;
+                    c_md[nc] = a4; c_dp[nc] = a5; nc = nc + 1;
                 end
             end
             $fclose(fd);
@@ -152,7 +153,7 @@ module rx_freq_domain_tb;
             void'($value$plusargs("stall=%d", stall));
             void'($value$plusargs("gap=%d", gap));
             void'($value$plusargs("expect=%d", expect_flag));
-            $display("TB: %0d input items, %0d expected outputs, %0d cfg events, C=%0d/%0d, stall=%0d%%",
+            $display("TB: %0d input items, %0d expected outputs, %0d headers, C=%0d/%0d, stall=%0d%%",
                      ns, ne, nc, cps_num, cps_den, stall);
         end
     endtask
@@ -209,20 +210,19 @@ module rx_freq_domain_tb;
         end
     endtask
 
-    // ---------------- C1 driver ----------------
-    integer hdr_end_cyc [0:63];          // by frame ordinal
-    integer n_hdr_end = 0;
-    integer ci = 0, ev_cyc = -1, cfg_out_cyc = -1, first_hdr_out_cyc = -1;
+    // ---------------- header descriptors (decoded in FD) ----------------
+    integer ci = 0, dsc_err = 0, first_dsc_cyc = -1;
     integer last_fe_cyc = -1;
-
-    always @(posedge clk) if (!rst && ci < nc) begin
-        if (n_hdr_end > c_tf[ci] && cyc >= hdr_end_cyc[c_tf[ci]] + c_dl[ci]) begin
-            cfg_valid <= c_v[ci][0]; cfg_err <= c_e[ci][0]; cfg_fseq <= c_fq[ci];
-            cfg_mod <= c_md[ci]; cfg_body <= c_bd[ci]; cfg_c2 <= c_c2[ci];
-            cfg_dmrs <= c_dp[ci];
-            if (cfg_out_cyc < 0) cfg_out_cyc = cyc;
-            ci <= ci + 1;
+    always @(posedge clk) if (!rst && dsc_valid) begin
+        if (first_dsc_cyc < 0) first_dsc_cyc = cyc;
+        if (ci >= nc || dsc_fseq != c_fq[ci] || dsc_ok != c_ok[ci][0] ||
+            (c_ok[ci] != 0 && (cfg_body != c_bd[ci] || dsc_len != c_ln[ci] ||
+                               dsc_mod != c_md[ci] || dsc_dmrs != c_dp[ci]))) begin
+            dsc_err = dsc_err + 1;
+            $display("TB: HEADER MISMATCH #%0d: got fq=%0d ok=%0d body=%0d len=%0d mod=%0d dmrs=%0d",
+                     ci, dsc_fseq, dsc_ok, cfg_body, dsc_len, dsc_mod, dsc_dmrs);
         end
+        ci = ci + 1;
     end
 
     // ---------------- output checker + ready stalls ----------------
@@ -252,14 +252,7 @@ module rx_freq_domain_tb;
         h_sym <= out_sym; h_fq <= out_fseq; h_mk <= {out_ss, out_se, out_fs, out_fe};
 
         if (out_valid && out_ready) begin
-            if (out_stype == 3'd1 && first_hdr_out_cyc < 0) first_hdr_out_cyc = cyc;
             if (out_fe) last_fe_cyc = cyc;
-            // a frame's header ends on its LAST header symbol (v3: 2 symbols)
-            if (out_stype == 3'd1 && out_se &&
-                out_sym == 8'(`N_TRAINING + `HDR3_SYMBOLS - 1)) begin
-                hdr_end_cyc[n_hdr_end] = cyc;
-                n_hdr_end = n_hdr_end + 1;
-            end
             if (ei >= ne) begin
                 extra = extra + 1;
                 if (extra <= 5) $display("TB: EXTRA output fseq=%0d sym=%0d sc=%0d st=%0d", out_fseq, out_sym, out_sc, out_stype);
@@ -304,11 +297,11 @@ module rx_freq_domain_tb;
                  ei, ne, errors, extra, stab_err);
         $display("TB: flags b1_ovf=%0d b2_ovf=%0d seq_err=%0d cfg_unsupported=%0d fseq_collision=%0d hdr_no_train=%0d b1_level_end=%0d",
                  b1_ovf, b2_ovf, seq_err, cfg_uns, fseq_col, hdr_no_tr, b1_level);
-        $display("TB: B1 high-water %0d of %0d, B2 high-water %0d of 512, hq_held=%0d",
-                 b1_hwm, 8*256, b2_hwm, hq_held);
-        $display("TB: latency first header bin in -> first header group out: %0d clk; last input bin -> last frame_end out: %0d clk",
-                 first_hdr_out_cyc - in_first_hdr_cyc, last_fe_cyc - in_last_cyc);
-        if (ei == ne && errors == 0 && extra == 0 && stab_err == 0 &&
+        $display("TB: B1 high-water %0d of %0d, B2 high-water %0d of 512, headers %0d/%0d (%0d wrong)",
+                 b1_hwm, 8*256, b2_hwm, ci, nc, dsc_err);
+        $display("TB: latency first header bin in -> header decoded: %0d clk; last input bin -> last frame_end out: %0d clk",
+                 first_dsc_cyc - in_first_hdr_cyc, last_fe_cyc - in_last_cyc);
+        if (ei == ne && errors == 0 && extra == 0 && stab_err == 0 && ci == nc && dsc_err == 0 &&
             !b1_ovf && !b2_ovf && !seq_err && !cfg_uns && !fseq_col && !hdr_no_tr &&
             b1_level == 0)
             $display("TB_RESULT PASS");

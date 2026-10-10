@@ -14,14 +14,16 @@
 // fields_valid = crc ok AND every code known AND c2_len_bytes <= C2_MAX_BYTES
 // (decode_bits raises on any of these).
 //
-// WHY A PRIVATE, SERIAL DECODER: header decode -> C1 publication must not
-// wait behind the payload Viterbi's backlog (up to ~46 us measured, more
-// than B1's 5 symbols at 40 Msps), and a full-rate decoder costs ~4,300
-// LUT for 134 steps per frame. This one does 8 states per clock:
-//   ACS        134 steps x 8 clocks          ~1,080 clocks
-//   traceback  134 steps x 2 clocks          ~270
-//   crc + parse                              ~20
-// ~11 us at 125 MHz, ~1.5 OFDM symbols of B1 at 40 Msps.
+// WHERE AND HOW FAST: it sits in the frequency domain (100 MHz), fed the
+// header's BPSK decisions straight from the equalizer, so FD learns the
+// frame's modulation / DMRS / length without a round trip through the bit
+// domain. Budget: decoded within ONE OFDM symbol at 40 Msps (7.2 us = 720
+// clocks) after the last header slot. A fully parallel decoder (64 states
+// per clock) costs ~4,300 LUT; this one does 32 states per clock:
+//   ACS        134 steps x 2 clocks          268 clocks
+//   traceback  134 steps x 2 clocks          268
+//   crc + parse                              ~16
+// ~552 clocks = 5.5 us at 100 MHz.
 //
 // TRELLIS (as viterbi_dec.v / spectracuda viterbi.py): reg = (state<<1)|b,
 // next = reg & 63, out1 = parity(reg & 0o171) FIRST, out2 = parity(reg &
@@ -31,16 +33,13 @@
 // 0 starts at 0, all others at 60; ties pick pa -- all as viterbi_dec.v.
 //
 // STORAGE.
-//   Path metrics: 16 words x 64 bits (2 banks, one per step parity, x 8
-//   groups of 8 states, state 8k+i at bits [8i +: 8] of word k). Group g
-//   of a step reads old states 4g..4g+3 (half g[0] of word g>>1) and
-//   32+4g..32+4g+3 (half g[0] of word 4+(g>>1)): two reads per clock ->
-//   two LUT-RAM copies, written together. No 64-to-8 read mux.
+//   Path metrics: two register banks of 64 x 8 bits (old / new, swapped
+//   every step). Group g (0/1) of a step makes new states 32g..32g+31 from
+//   old states 16g..16g+15 (pa) and 32+16g..32+16g+15 (pb).
 //   Decisions: 134 steps x 64 bits = 8,576 bits in one RAMB18, word
-//   address {step, group} (8 bits per ACS clock, one write per clock).
-//   Traceback reads {step, state[5:3]} and takes bit state[2:0]; the
-//   BRAM read takes a clock and the next address needs that bit, so
-//   2 clocks per step.
+//   address {step, group} (32 bits per ACS clock). Traceback reads
+//   {step, state[5]} and takes bit state[4:0]; the BRAM read takes a clock
+//   and the next address needs that bit, so 2 clocks per step.
 // ============================================================
 `timescale 1ns / 1ps
 `include "header3_params.vh"
@@ -91,55 +90,50 @@ module header_decode_v3 (
     reg [8:0]        cnt;          // wire bits collected
     reg [SLOT_W-1:0] slot;
     reg [7:0]        t;            // trellis step
-    reg [2:0]        g;            // group of 8 new states within the step
+    reg              g;            // group of 32 new states within the step
     reg              p;            // path-metric bank holding the OLD metrics
 
-    // ================= path metrics: two LUT-RAM copies =================
-    (* ram_style = "distributed" *) reg [63:0] pm_a [0:15];   // read port 1: low-half sources
-    (* ram_style = "distributed" *) reg [63:0] pm_b [0:15];   // read port 2: high-half sources
-    wire [63:0] wlo = pm_a[{p, 1'b0, g[2:1]}];
-    wire [63:0] whi = pm_b[{p, 1'b1, g[2:1]}];
-    // old metrics of states 4g..4g+3 and 32+4g..32+4g+3 (step 0: initial values)
+    // ================= path metrics: two register banks =================
+    reg  [7:0] pm0 [0:63];
+    reg  [7:0] pm1 [0:63];
     function [7:0] init_pm(input [5:0] s); init_pm = (s == 6'd0) ? 8'd0 : 8'd60; endfunction
-    reg  [7:0] olda [0:3], oldb [0:3];
-    integer q;
-    always @* begin
-        for (q = 0; q < 4; q = q + 1) begin
-            olda[q] = (t == 8'd0) ? init_pm(6'(4*g + q))      : wlo[(g[0]*4 + q)*8 +: 8];
-            oldb[q] = (t == 8'd0) ? init_pm(6'(32 + 4*g + q)) : whi[(g[0]*4 + q)*8 +: 8];
-        end
-    end
-    // ACS for the 8 new states ns = 8g + j
+    // old metric of state s (step 0: the initial values)
+    function [7:0] old_pm(input [5:0] s);
+        old_pm = (t == 8'd0) ? init_pm(s) : (p ? pm1[s] : pm0[s]);
+    endfunction
+    // ACS for the 32 new states ns = 32g + j
     function par7(input [6:0] x); par7 = ^x; endfunction
-    reg [63:0] new_w;
-    reg [7:0]  dec8;
+    reg [255:0] new_w;
+    reg [31:0]  dec32;
     integer j;
     always @* begin : acs
-        reg [5:0] ns; reg [1:0] bma, bmb; reg [7:0] ca, cb;
-        for (j = 0; j < 8; j = j + 1) begin
-            ns  = {g, 3'(j)};
+        reg [5:0] ns, pa; reg [1:0] bma, bmb; reg [7:0] ca, cb;
+        for (j = 0; j < 32; j = j + 1) begin
+            ns  = {g, 5'(j)};
+            pa  = {1'b0, ns[5:1]};
             bma = {1'b0, wb[0] ^ par7({1'b0, ns} & 7'o171)} + {1'b0, wb[1] ^ par7({1'b0, ns} & 7'o133)};
             bmb = 2'd2 - bma;
-            ca  = olda[j >> 1] + {6'd0, bma};
-            cb  = oldb[j >> 1] + {6'd0, bmb};
-            if ($signed(cb - ca) < 0) begin new_w[8*j +: 8] = cb; dec8[j] = 1'b1; end
-            else                      begin new_w[8*j +: 8] = ca; dec8[j] = 1'b0; end
+            ca  = old_pm(pa)          + {6'd0, bma};
+            cb  = old_pm(pa + 6'd32)  + {6'd0, bmb};
+            if ($signed(cb - ca) < 0) begin new_w[8*j +: 8] = cb; dec32[j] = 1'b1; end
+            else                      begin new_w[8*j +: 8] = ca; dec32[j] = 1'b0; end
         end
     end
+    integer w;
     always @(posedge clk)
-        if (state == S_ACS) begin
-            pm_a[{~p, g}] <= new_w;
-            pm_b[{~p, g}] <= new_w;
-        end
+        if (state == S_ACS)
+            for (w = 0; w < 32; w = w + 1)
+                if (p) pm0[{g, 5'(w)}] <= new_w[8*w +: 8];
+                else   pm1[{g, 5'(w)}] <= new_w[8*w +: 8];
 
-    // ================= decisions: one RAMB18, {step, group} x 8 bits =================
-    (* ram_style = "block" *) reg [7:0] decram [0:2047];
-    reg  [5:0] ts;                 // traceback state
-    reg        tph;                // traceback phase: 0 issue read, 1 use data
-    reg  [7:0] rd_q;
+    // ================= decisions: one RAMB18, {step, group} x 32 bits =================
+    (* ram_style = "block" *) reg [31:0] decram [0:511];
+    reg  [5:0]  ts;                // traceback state
+    reg         tph;               // traceback phase: 0 issue read, 1 use data
+    reg  [31:0] rd_q;
     always @(posedge clk) begin
-        if (state == S_ACS) decram[{t, g}] <= dec8;
-        rd_q <= decram[{t, ts[5:3]}];
+        if (state == S_ACS) decram[{t, g}] <= dec32;
+        rd_q <= decram[{t, ts[5]}];
     end
 
     // ================= decoded bits, crc, fields =================
@@ -169,7 +163,7 @@ module header_decode_v3 (
     always @(posedge clk) begin
         if (rst) begin
             state <= S_COLLECT; cnt <= 9'd0; slot <= 0; done <= 1'b0;
-            fields_valid <= 1'b0; crc_ok <= 1'b0; t <= 8'd0; g <= 3'd0; p <= 1'b0;
+            fields_valid <= 1'b0; crc_ok <= 1'b0; t <= 8'd0; g <= 1'b0; p <= 1'b0;
         end else begin
             done <= 1'b0;
             if (in_valid && in_sof) begin
@@ -184,25 +178,25 @@ module header_decode_v3 (
                     wb[cnt] <= in_bit ^ mask[cnt];
                     cnt <= cnt + 1'b1;
                     if (cnt == N_WIRE - 1) begin
-                        state <= S_ACS; t <= 8'd0; g <= 3'd0; p <= 1'b0;
+                        state <= S_ACS; t <= 8'd0; g <= 1'b0; p <= 1'b0;
                     end
                 end
             end
             S_ACS: begin
-                // one group of 8 states per clock; 8 clocks per trellis step
-                if (g == 3'd7) begin
-                    g <= 3'd0; p <= ~p; wb <= wb >> 2;
+                // one group of 32 states per clock; 2 clocks per trellis step
+                if (g) begin
+                    g <= 1'b0; p <= ~p; wb <= wb >> 2;
                     if (t == 8'(N_STEP - 1)) begin
                         state <= S_TB; ts <= 6'd0; tph <= 1'b0;   // zero tail: end in state 0
                     end else t <= t + 1'b1;
-                end else g <= g + 1'b1;
+                end else g <= 1'b1;
             end
             S_TB: begin
-                // t counts down; phase 0 presents {t, ts[5:3]}, phase 1 uses the word
+                // t counts down; phase 0 presents {t, ts[5]}, phase 1 uses the word
                 tph <= ~tph;
                 if (tph) begin
                     dbits <= {ts[0], dbits[N_DEC-1:1]};                  // input bit of step t
-                    ts    <= rd_q[ts[2:0]] ? {1'b1, ts[5:1]} : {1'b0, ts[5:1]};   // pb : pa
+                    ts    <= rd_q[ts[4:0]] ? {1'b1, ts[5:1]} : {1'b0, ts[5:1]};   // pb : pa
                     if (t == 8'd0) begin
                         state <= S_CRC; crc <= 32'hffffffff; cbyte <= 4'd0;
                     end else t <= t - 1'b1;

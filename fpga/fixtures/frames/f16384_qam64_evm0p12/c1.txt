@@ -7,3 +7,5 @@ cfg_fec0 2
 cfg_fec1 1
 cfg_c2_syms 0
 cfg_dmrs_period 2
+cfg_c2_len 0
+cfg_user 0

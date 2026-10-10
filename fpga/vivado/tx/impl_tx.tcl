@@ -19,7 +19,8 @@ synth_ip [get_ips tx_xfft_256]
 foreach f {tx_top tx_bit_domain tx_stream_cdc tx_freq_domain tx_ifft_engine tx_time_domain} {
  add_files "$root/rtl/tx/$f.v"
 }
-set_property file_type SystemVerilog [get_files "$root/src/*.v"]
+set_property include_dirs [list "$root/rtl/common" "$root/rtl/generated"] [current_fileset]   ;# gf256.vh, rs_params.vh
+set_property file_type SystemVerilog [get_files "$root/rtl/tx/*.v"]
 read_xdc "$root/vivado/tx/tx_clocks.xdc"
 synth_design -top tx_top -part $part -mode out_of_context
 read_xdc -unmanaged "$root/vivado/tx/tx_cdc_post_synth.xdc"

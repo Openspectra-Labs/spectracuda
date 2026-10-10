@@ -78,7 +78,8 @@
                 $fwrite(cap_c1, "cfg_crc %0d\n", dut.crc_code);
                 $fwrite(cap_c1, "cfg_fec0 %0d\n", dut.fec0_code);
                 $fwrite(cap_c1, "cfg_fec1 %0d\n", dut.fec1_code);
-                $fwrite(cap_c1, "cfg_c2_syms 0\ncfg_dmrs_period %0d\n", dut.cfg_dmrs_period);
+                $fwrite(cap_c1, "cfg_c2_syms 0\ncfg_dmrs_period %0d\n", dut.dmrs_code);
+                $fwrite(cap_c1, "cfg_c2_len %0d\ncfg_user %0d\n", dut.c2_len_bytes, dut.user_data);
                 $fclose(cap_i1); $fclose(cap_i2); $fclose(cap_c1);
             end
         end
