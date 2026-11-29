@@ -1,0 +1,127 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.2 (lin64) Build 6299465 Fri Nov 14 12:34:56 MST 2025
+| Date         : Sat Oct 10 05:21:34 2026
+| Host         : BEN-BLR-COM-298 running 64-bit Ubuntu 24.04 LTS
+| Command      : report_utilization -hierarchical -file /home/abhi/work/spectracuda-fpga/fpga/build/rx_top_impl_util_hier.txt
+| Design       : rx_top
+| Device       : xc7a50tcsg325-1
+| Speed File   : -1
+| Design State : Routed
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++--------------------------------------------------------------------+-----------------------------------------------------+------------+------------+---------+------+-------+--------+--------+------------+
+|                              Instance                              |                        Module                       | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs  | RAMB36 | RAMB18 | DSP Blocks |
++--------------------------------------------------------------------+-----------------------------------------------------+------------+------------+---------+------+-------+--------+--------+------------+
+| rx_top                                                             |                                               (top) |      25168 |      22613 |    1791 |  764 | 18845 |     19 |     18 |         59 |
+|   (rx_top)                                                         |                                               (top) |          0 |          0 |       0 |    0 |    14 |      0 |      0 |          0 |
+|   u_bd                                                             |                                       rx_bit_domain |      10480 |       9034 |    1446 |    0 |  4686 |      7 |      1 |          2 |
+|     (u_bd)                                                         |                                       rx_bit_domain |        166 |        166 |       0 |    0 |   410 |      0 |      0 |          0 |
+|     g_il2.u_il2                                                    |                                           il2_deint |        808 |        284 |     524 |    0 |   127 |      0 |      0 |          2 |
+|       (g_il2.u_il2)                                                |                                           il2_deint |        732 |        216 |     516 |    0 |   105 |      0 |      0 |          2 |
+|       u_of                                                         |                      sync_fifo_fwft__parameterized2 |         76 |         68 |       8 |    0 |    22 |      0 |      0 |          0 |
+|     g_soft.u_vit                                                   |                                    viterbi_dec_soft |       3892 |       3204 |     688 |    0 |  2490 |      0 |      0 |          0 |
+|     u_di                                                           |                                       deinterleaver |         98 |         98 |       0 |    0 |    92 |      4 |      0 |          0 |
+|     u_geo                                                          |                      sync_fifo_fwft__parameterized3 |         57 |          7 |      50 |    0 |    80 |      0 |      0 |          0 |
+|     u_rs                                                           |                                              rs_dec |       5387 |       5209 |     178 |    0 |  1426 |      0 |      1 |          0 |
+|   u_dsc_cdc                                                        |                      cdc_async_fifo__parameterized0 |         82 |         10 |      72 |    0 |    22 |      0 |      0 |          0 |
+|   u_fd                                                             |                                      rx_freq_domain |       7531 |       7250 |     216 |   65 |  5345 |      8 |     10 |         29 |
+|     (u_fd)                                                         |                                      rx_freq_domain |        319 |        103 |     216 |    0 |   370 |      0 |      0 |          0 |
+|     g_soft_dm.u_dm                                                 |                                       demapper_soft |        481 |        464 |       0 |   17 |   215 |      2 |      0 |          0 |
+|     u_b1                                                           |                                      sync_fifo_fwft |        161 |        161 |       0 |    0 |    36 |      5 |      0 |          0 |
+|     u_b2                                                           |                      sync_fifo_fwft__parameterized1 |         51 |         51 |       0 |    0 |    30 |      1 |      0 |          0 |
+|     u_ce                                                           |                                          ls_chanest |         95 |         91 |       0 |    4 |   191 |      0 |      5 |          6 |
+|     u_cpe                                                          |                                           pilot_cpe |       2090 |       2088 |       0 |    2 |  2150 |      0 |      2 |          2 |
+|       (u_cpe)                                                      |                                           pilot_cpe |         36 |         36 |       0 |    0 |   171 |      0 |      2 |          0 |
+|       u_rot                                                        |                          cordic_rot__parameterized0 |       1089 |       1088 |       0 |    1 |   971 |      0 |      0 |          2 |
+|       u_vec                                                        |                          cordic_vec__parameterized1 |        967 |        966 |       0 |    1 |  1008 |      0 |      0 |          0 |
+|     u_eq_data                                                      |                                             mmse_eq |        434 |        397 |       0 |   37 |   170 |      0 |      1 |         11 |
+|     u_eq_pilot                                                     |                             mmse_eq__parameterized0 |        374 |        369 |       0 |    5 |   110 |      0 |      0 |         10 |
+|     u_grid                                                         |                                        grid_extract |        103 |        103 |       0 |    0 |   106 |      0 |      0 |          0 |
+|     u_grid_h                                                       |                        grid_extract__parameterized0 |         43 |         43 |       0 |    0 |    83 |      0 |      0 |          0 |
+|     u_hdec                                                         |                                    header_decode_v3 |       3087 |       3087 |       0 |    0 |  1620 |      0 |      1 |          0 |
+|     u_llr_weight                                                   |                                          llr_weight |        291 |        291 |       0 |    0 |   233 |      0 |      0 |          0 |
+|   u_td                                                             |                                      rx_time_domain |       7035 |       6303 |      33 |  699 |  8737 |      4 |      7 |         28 |
+|     (u_td)                                                         |                                      rx_time_domain |         52 |         52 |       0 |    0 |    30 |      0 |      0 |          0 |
+|     u_cfo_cor                                                      |                                         cfo_correct |       1015 |       1014 |       0 |    1 |   948 |      0 |      0 |          2 |
+|       rot_inst                                                     |                                          cordic_rot |        991 |        990 |       0 |    1 |   909 |      0 |      0 |          2 |
+|     u_cfo_est                                                      |                                        cfo_estimate |       1121 |       1120 |       0 |    1 |  1135 |      0 |      0 |          0 |
+|       (u_cfo_est)                                                  |                                        cfo_estimate |       1001 |       1001 |       0 |    0 |   300 |      0 |      0 |          0 |
+|       atan_inst                                                    |                          cordic_vec__parameterized0 |        121 |        120 |       0 |    1 |   835 |      0 |      0 |          0 |
+|     u_fft                                                          |                                              cp_fft |       2036 |       1467 |      33 |  536 |  3700 |      0 |      3 |          9 |
+|       (u_fft)                                                      |                                              cp_fft |         56 |         54 |       2 |    0 |    26 |      0 |      0 |          0 |
+|       fft_inst                                                     |                                            xfft_256 |       1980 |       1413 |      31 |  536 |  3674 |      0 |      3 |          9 |
+|         U0                                                         |                                xfft_256xfft_v9_1_15 |       1980 |       1413 |      31 |  536 |  3674 |      0 |      3 |          9 |
+|           i_synth                                                  |                            xfft_256xfft_v9_1_15_viv |       1980 |       1413 |      31 |  536 |  3674 |      0 |      3 |          9 |
+|             axi_wrapper                                            |                                 xfft_256axi_wrapper |        134 |         90 |       0 |   44 |   237 |      0 |      0 |          0 |
+|               gen_input_fifo_read_default.data_in_channel_fifo     |      xfft_256axi_wrapper_input_fifo__parameterized0 |         60 |         44 |       0 |   16 |   140 |      0 |      0 |          0 |
+|                 (gen_input_fifo_read_default.data_in_channel_fifo) |      xfft_256axi_wrapper_input_fifo__parameterized0 |          1 |          1 |       0 |    0 |    66 |      0 |      0 |          0 |
+|                 gen_non_real_time.data_in_fifo_pt1                 |               xfft_256glb_ifx_slave__parameterized0 |         59 |         43 |       0 |   16 |    74 |      0 |      0 |          0 |
+|               data_out_channel                                     |                     xfft_256axi_wrapper_output_fifo |         40 |         13 |       0 |   27 |    59 |      0 |      0 |          0 |
+|                 gen_non_real_time.fifo                             |                              xfft_256glb_ifx_master |         36 |          9 |       0 |   27 |    59 |      0 |      0 |          0 |
+|                   fifo0                                            |                xfft_256glb_srl_fifo__parameterized3 |         36 |          9 |       0 |   27 |    59 |      0 |      0 |          0 |
+|             non_native_flt_non_ssr_fft.xfft_inst                   |                           xfft_256xfft_v9_1_15_core |       1847 |       1324 |      31 |  492 |  3437 |      0 |      3 |          9 |
+|               non_floating_point.arch_d.xfft_inst                  |                              xfft_256xfft_v9_1_15_d |       1847 |       1324 |      31 |  492 |  3437 |      0 |      3 |          9 |
+|                 (non_floating_point.arch_d.xfft_inst)              |                              xfft_256xfft_v9_1_15_d |          6 |          6 |       0 |    0 |   140 |      0 |      0 |          0 |
+|                 has_bit_reverse.pe_out_reg                         |                  xfft_256shift_ram__parameterized61 |         25 |          0 |       0 |   25 |    50 |      0 |      0 |          0 |
+|                 pe_gen[0].natural_order_input.PE                   |                                      xfft_256r22_pe |        493 |        322 |      31 |  140 |   831 |      0 |      1 |          3 |
+|                   hasbf2.FB_2.BF_2                                 |                      xfft_256r22_bf__parameterized0 |        223 |        132 |       0 |   91 |   290 |      0 |      0 |          0 |
+|                     MEM                                            |                  xfft_256r22_memory__parameterized0 |         72 |          0 |       0 |   72 |    36 |      0 |      0 |          0 |
+|                       dist_ram.srlram.ram                          |                              xfft_256r22_srl_memory |         72 |          0 |       0 |   72 |    36 |      0 |      0 |          0 |
+|                         fixed_length.shift_ram                     |    xfft_256c_shift_ram_v12_0_20_viv__parameterized3 |         72 |          0 |       0 |   72 |    36 |      0 |      0 |          0 |
+|                           i_bb_inst                                | xfft_256c_shift_ram_v12_0_20_legacy__parameterized3 |         72 |          0 |       0 |   72 |    36 |      0 |      0 |          0 |
+|                     BTFLY0                                         |                xfft_256r22_bfly_byp__parameterized0 |         76 |         76 |       0 |    0 |    72 |      0 |      0 |          0 |
+|                   FB_1.BF_1                                        |                                      xfft_256r22_bf |        129 |         90 |       0 |   39 |   211 |      0 |      1 |          0 |
+|                     BTFLY0                                         |                                xfft_256r22_bfly_byp |         72 |         72 |       0 |    0 |    68 |      0 |      0 |          0 |
+|                   has_TW_mult.MULT                                 |                                        xfft_256cmpy |         32 |         32 |       0 |    0 |   193 |      0 |      0 |          3 |
+|                     i_cmpy                                         |                          xfft_256cmpy_v6_0_27_synth |         32 |         32 |       0 |    0 |   193 |      0 |      0 |          3 |
+|                       three_mult_structure.use_dsp.i_dsp           |                                xfft_256cmpy_3_dsp48 |         32 |         32 |       0 |    0 |   193 |      0 |      0 |          3 |
+|                         mult1_preadder_d_plus_a.mult1              |                           xfft_256cmpy_3_dsp48_mult |          0 |          0 |       0 |    0 |    53 |      0 |      0 |          1 |
+|                           mult                                     |                                         xfft_256dsp |          0 |          0 |       0 |    0 |    53 |      0 |      0 |          1 |
+|                         optionally_negate_inputs                   |                              xfft_256input_negation |         32 |         32 |       0 |    0 |    70 |      0 |      0 |          0 |
+|                   has_TW_mult.TW                                   |                                  xfft_256r22_tw_gen |         62 |         31 |      31 |    0 |    95 |      0 |      0 |          0 |
+|                     twiddle_generator                              |                                 xfft_256twiddle_gen |         47 |         16 |      31 |    0 |    67 |      0 |      0 |          0 |
+|                       tw2.twgen2                                   |                               xfft_256twgen_distmem |         47 |         16 |      31 |    0 |    67 |      0 |      0 |          0 |
+|                 pe_gen[1].natural_order_input.PE                   |                      xfft_256r22_pe__parameterized0 |        496 |        358 |       0 |  138 |   896 |      0 |      0 |          3 |
+|                   hasbf2.FW_2.BF_2                                 |                                   xfft_256r22_bf_sp |        175 |        130 |       0 |   45 |   302 |      0 |      0 |          0 |
+|                   FB_1.BF_1                                        |                      xfft_256r22_bf__parameterized1 |        181 |        100 |       0 |   81 |   240 |      0 |      0 |          0 |
+|                     BTFLY0                                         |                xfft_256r22_bfly_byp__parameterized1 |         80 |         80 |       0 |    0 |    80 |      0 |      0 |          0 |
+|                   has_TW_mult.MULT                                 |                        xfft_256cmpy__parameterized0 |         49 |         49 |       0 |    0 |   225 |      0 |      0 |          3 |
+|                     i_cmpy                                         |          xfft_256cmpy_v6_0_27_synth__parameterized0 |         49 |         49 |       0 |    0 |   225 |      0 |      0 |          3 |
+|                       three_mult_structure.use_dsp.i_dsp           |                xfft_256cmpy_3_dsp48__parameterized0 |         49 |         49 |       0 |    0 |   225 |      0 |      0 |          3 |
+|                         optionally_negate_inputs                   |              xfft_256input_negation__parameterized0 |         33 |         33 |       0 |    0 |    76 |      0 |      0 |          0 |
+|                         mult1_preadder_d_plus_a.mult1              |           xfft_256cmpy_3_dsp48_mult__parameterized2 |          0 |          0 |       0 |    0 |    55 |      0 |      0 |          1 |
+|                           mult                                     |                         xfft_256dsp__parameterized2 |          0 |          0 |       0 |    0 |    55 |      0 |      0 |          1 |
+|                   has_TW_mult.TW                                   |                  xfft_256r22_tw_gen__parameterized0 |         43 |         43 |       0 |    0 |    89 |      0 |      0 |          0 |
+|                     twiddle_generator                              |                 xfft_256twiddle_gen__parameterized0 |         32 |         32 |       0 |    0 |    67 |      0 |      0 |          0 |
+|                       tw2.twgen2                                   |               xfft_256twgen_distmem__parameterized0 |         32 |         32 |       0 |    0 |    67 |      0 |      0 |          0 |
+|                 pe_gen[2].natural_order_input.PE                   |                      xfft_256r22_pe__parameterized1 |        428 |        325 |       0 |  103 |   853 |      0 |      0 |          3 |
+|                   hasbf2.FW_2.BF_2                                 |                   xfft_256r22_bf_sp__parameterized1 |        191 |        142 |       0 |   49 |   330 |      0 |      0 |          0 |
+|                   FW_1.BF_1                                        |                   xfft_256r22_bf_sp__parameterized0 |        133 |         88 |       0 |   45 |   219 |      0 |      0 |          0 |
+|                   has_TW_mult.MULT                                 |                        xfft_256cmpy__parameterized1 |         44 |         44 |       0 |    0 |   228 |      0 |      0 |          3 |
+|                     i_cmpy                                         |          xfft_256cmpy_v6_0_27_synth__parameterized1 |         44 |         44 |       0 |    0 |   228 |      0 |      0 |          3 |
+|                       three_mult_structure.use_dsp.i_dsp           |                xfft_256cmpy_3_dsp48__parameterized1 |         44 |         44 |       0 |    0 |   228 |      0 |      0 |          3 |
+|                         optionally_negate_inputs                   |              xfft_256input_negation__parameterized1 |         29 |         29 |       0 |    0 |    78 |      0 |      0 |          0 |
+|                         mult1_preadder_d_plus_a.mult1              |           xfft_256cmpy_3_dsp48_mult__parameterized5 |          0 |          0 |       0 |    0 |    55 |      0 |      0 |          1 |
+|                           mult                                     |                         xfft_256dsp__parameterized5 |          0 |          0 |       0 |    0 |    55 |      0 |      0 |          1 |
+|                 pe_gen[3].natural_order_input.PE                   |                      xfft_256r22_pe__parameterized2 |        316 |        252 |       0 |   64 |   554 |      0 |      0 |          0 |
+|                   hasbf2.FW_2.BF_2                                 |                   xfft_256r22_bf_sp__parameterized3 |        167 |        154 |       0 |   13 |   308 |      0 |      0 |          0 |
+|                     (hasbf2.FW_2.BF_2)                             |                   xfft_256r22_bf_sp__parameterized3 |          0 |          0 |       0 |    0 |    52 |      0 |      0 |          0 |
+|                   FW_1.BF_1                                        |                   xfft_256r22_bf_sp__parameterized2 |        144 |         96 |       0 |   48 |   240 |      0 |      0 |          0 |
+|     u_fs                                                           |                                          frame_sync |       2238 |       2078 |       0 |  160 |  2384 |      4 |      0 |          0 |
+|       (u_fs)                                                       |                                          frame_sync |        594 |        435 |       0 |  159 |   752 |      4 |      0 |          0 |
+|       u_mag                                                        |                                          cordic_vec |       1644 |       1643 |       0 |    1 |  1632 |      0 |      0 |          0 |
+|     u_sync                                                         |                                         sc_sync_rtl |        580 |        579 |       0 |    1 |   540 |      0 |      4 |         17 |
++--------------------------------------------------------------------+-----------------------------------------------------+------------+------------+---------+------+-------+--------+--------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+

@@ -1,0 +1,21 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.2 (lin64) Build 6299465 Fri Nov 14 12:34:56 MST 2025
+| Date         : Sat Oct 10 04:57:45 2026
+| Host         : BEN-BLR-COM-298 running 64-bit Ubuntu 24.04 LTS
+| Command      : report_cdc -file /home/abhi/work/spectracuda-fpga/fpga/build/vivado_tx/cdc.txt
+| Design       : tx_top
+| Device       : 7a50t-csg325
+| Speed File   : -1  PRODUCTION 1.23 2018-06-13
+| Design State : Routed
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+CDC Report
+
+Severity  Source Clock      Destination Clock  CDC Type                 Exceptions               Endpoints  Safe  Unsafe  Unknown  No ASYNC_REG  
+--------  ----------------  -----------------  -----------------------  -----------------------  ---------  ----  ------  -------  ------------  
+Warning   clk_sample        clk_bit            No Common Primary Clock  Max Delay Datapath Only          6     6       0        0             0  
+Warning   input port clock  clk_bit            No Common Primary Clock  False Path                       2     2       0        0             0  
+Warning   clk_bit           clk_sample         No Common Primary Clock  Max Delay Datapath Only         38    38       0        0             0  
+Warning   input port clock  clk_sample         No Common Primary Clock  False Path                       2     2       0        0             0  
+

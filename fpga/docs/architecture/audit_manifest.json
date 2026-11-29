@@ -1,0 +1,1407 @@
+{
+  "commit": "7529dc5d269774026bbc032a929e109243fe85ea",
+  "scope": "Current working-tree default RX/TX OOC hierarchy, vendor leaves; report hierarchy separately preserved",
+  "sources": {
+    "fpga/rtl/rx/ls_chanest.v": "57d97cb6c4ecd582146b6c2e23c78d6cfc4223cbb0ebc8ecc26b7e437788010d",
+    "fpga/rtl/rx/frame_sync.v": "af18c1efb808f448599a309521d0f66b216e5f36674ffeb657d752b80190dbb7",
+    "fpga/rtl/rx/cordic_rot.v": "1167681e0ad3d84e39e171f567d8fd6e70e08bf4e6c0dc9a99b1f427a07ec13c",
+    "fpga/rtl/rx/rx_freq_domain.v": "f840c9a6d089e52d15882871b976d7e453e913f7cd73961fe6b2752b908042fa",
+    "fpga/rtl/rx/rx_bit_domain.v": "1ba6944cf9d1a8023c5303d7b82835974f535c65aed006ffaf0ee2a337deb2aa",
+    "fpga/rtl/rx/demapper.v": "fffa08b25a6bfd30cdba34b9cf6deaca2d651ff9ee2dad7f8e0a4f1e5475f95c",
+    "fpga/rtl/rx/cp_fft.v": "7ec16d52cfc67f52fdab0eb9125d22831cde7e4a8572fb1c1a3dcea8c3040a2d",
+    "fpga/rtl/rx/cfo_correct.v": "f668196c70e7b6c48ce23683775b17cc44359c872438f71039979ec4b36ed9c2",
+    "fpga/rtl/rx/header_decode.v": "b5220c72a2eda71fed31448e13bfece7ec6147e922d9ac10d6b40b7670aa70ab",
+    "fpga/rtl/rx/rx_time_domain.v": "aa0c76c197168c98ce7d4f66e6b1c54c9bf896e2a78125e166c7bba586bfd8bb",
+    "fpga/rtl/rx/rx_stype.vh": "5811bffc604d3613329182a0e444ac351cc69bed12e01f3010d01b91fedbc99d",
+    "fpga/rtl/rx/deinterleaver.v": "4ec7351c0f9e7466ab712625010c07582b0b8dd927561a62efe54e151b6e6469",
+    "fpga/rtl/rx/crc_gen.v": "ab96687c113f5f8beacfc47f85ae33f6705b2c7eb5255be3d3e44a0379654d4c",
+    "fpga/rtl/rx/cordic_vec.v": "b3e69c040dd95f1356f56d440be16c0bcf1e79225669bf9ae9328dc8c3604619",
+    "fpga/rtl/rx/pilot_cpe.v": "ae28c61399788cf30626893db9c3ccae9655ee52ff953473c87d66c6916ead5d",
+    "fpga/rtl/rx/llr_weight.v": "0d11b22514538833c1b634275844c73fe12dd5bb067eb2a03e5b7bf1be040ecc",
+    "fpga/rtl/rx/rx_top.v": "d930448be027c7cc5bf1fd05ddac12125e4594f5c389414b4f1c9cfdbec5a56a",
+    "fpga/rtl/rx/sc_sync_rtl.v": "706fab772b93dca82861c0ae09c98503a10c54467f3da936bbfa78dc3d98eb81",
+    "fpga/rtl/rx/rs_dec.v": "8c2b907a8cad7a05579f4cc52f55eef7d51311813fc1db647e6aa57f986c945e",
+    "fpga/rtl/rx/il2_deint.v": "fb8bc7df6eec1508ed80d3d730fc581c1a224d3c575c0d387059610db328103a",
+    "fpga/rtl/rx/cfo_estimate.v": "7a54615da254ef224c78585cf4aefad8a369b7d4329daabacdc296bd69388122",
+    "fpga/rtl/rx/header_decode_v3.v": "72bd6a99c98835b147ae5cebc1cb8e0d109e36a5808de53334bb0d417e2493fd",
+    "fpga/rtl/rx/demapper_soft.v": "fbc9950253fae1524532094c1a518831f94d8f4f04539a792c7e70f896b6dcc2",
+    "fpga/rtl/rx/rx_if.vh": "a63c49072230c8c72bd4e788bb80b4117cce7ee64ba064ffe9c0ccd6c9fa6e27",
+    "fpga/rtl/rx/grid_extract.v": "52ea47566bdb12766da914af0d8be4c30c909bd608d57cc9550be7b5bc0b04d5",
+    "fpga/rtl/rx/mmse_eq.v": "349c8472350a6c92fe6727498679fc92a6905f49522740047a66c744aee0e185",
+    "fpga/rtl/vendor/mv_avg.v": "b331898c7f153cc97f6836b05f3fc143a00a0f5777a22ae110d92265decedfde",
+    "fpga/rtl/vendor/complex_mult.v": "32e38e52fded8d9cd345c69effb00bf5fca84604f66551b3e47a6d38c51a03d7",
+    "fpga/rtl/vendor/complex_to_mag_sq.v": "e5d550630578b18bdaa1cf98615ed1f62d072637d3c962cea89b3d974d013e3e",
+    "fpga/rtl/vendor/fifo_sample_delay.v": "f06820d7d88358ca777218784b8e6ab8c22feb82a0c304a01d6961a81c388dfd",
+    "fpga/rtl/vendor/mv_avg_dual_ch.v": "b1efe4a9a182e5a2094f36d68184cbe53d05eceb1022640366ffedb770a6bae8",
+    "fpga/rtl/vendor/complex_to_mag.v": "71562d3de731bf8669dfd92bc495505aeeec91f7bdf883da713ad90f0099ee50",
+    "fpga/rtl/tx/tx_freq_domain.v": "5c807cfaa9d60a5286d4346500dbefe2c35a25f900ff51de80c6e11f7d91f755",
+    "fpga/rtl/tx/tx_top.v": "1057f744d52919fb981eac756bcb4c5f2dfd968962e8a05e7866a4b2977df0f2",
+    "fpga/rtl/tx/tx_ifft_engine.v": "6dbcf4ff6b30b99ce05ca57633d15929946bf17b65bb0bc6d2743bbe64918a61",
+    "fpga/rtl/tx/tx_bit_domain.v": "2235cb42cd546af7d6466dc5dae4b62b07c8edce64df693e5f55d1be63a9c9e2",
+    "fpga/rtl/tx/tx_time_domain.v": "8b060caad29b8587d5a114051071f8a91630cdf29c3838e3aa9a5e5b333e8577",
+    "fpga/rtl/tx/tx_stream_cdc.v": "992ea2d082477031f47e91b187cab9b2309eb23efc800c7a81564b1c4b956e90",
+    "fpga/rtl/common/viterbi_dec.v": "6411c42efbddb2873e9adc4bc30f3df8a84a45bf49553ec767b834e74a56f2ed",
+    "fpga/rtl/common/gf256.vh": "93184207d6da090499ecfc45485049fdee6652f4677ade998d9b0949cb786f29",
+    "fpga/rtl/common/cdc_bundle.v": "59545b45e926f063fe674a9dfcb73a7496f1024a1c3e0b525c0e057b35883d86",
+    "fpga/rtl/common/sync_fifo_fwft.v": "cf4e56d92dae103ad2eab3124fc45a81929423db38aa470715e73a12ccffa484",
+    "fpga/rtl/common/cdc_async_fifo.v": "7b57d3e4ffc2dc78143050e2c7b5e9711dd836d7cc5a6d04bcf8f19620d5eb37",
+    "fpga/rtl/common/viterbi_dec_ovl.v": "196c4c10892d3f6bbff64991a638f221283722b995b59bf50435ba2e1bcb3346",
+    "fpga/rtl/common/cdc_reset_sync.v": "3f2bf360ce421865c41179264eb59ee71a61f346371627b6956735c367737b70",
+    "fpga/rtl/common/viterbi_dec_soft.v": "19c152b01c6ec2b3c31fe65ec710440041e448b47d1838c4a77cd8925bad2360",
+    "fpga/rtl/generated/header_mask.mem": "9ea420e9070064b24a903157c011f4f900145ca5762f86279e2aa2d41b5c7278",
+    "fpga/rtl/generated/soft_table.mem": "6a629ad6b8b7eff51a74fa5c05ac4545811e671ff60c0fba7417ead33359f4d2",
+    "fpga/rtl/generated/header3_params.vh": "8f3b6fa5f2a9cfae85199ae975a9e08ed2b0a47fd8519c7c197825cbb06b6cfa",
+    "fpga/rtl/generated/header_sel.mem": "2b980a708aaa36a98c8eb6a906c3b8326fe0bf62253e3661d446f210858d0bac",
+    "fpga/rtl/generated/header3_mask.mem": "94853294b791f452ac1a4c6d018aebc7b3750af66df1b0f8c0c46b4f375c2273",
+    "fpga/rtl/generated/soft_table.vh": "32be8727ae333306d26357a874e7adbe55445bbe76d8de3465548e61e721aa44",
+    "fpga/rtl/generated/header3_sel.mem": "9393f175b09236d8086969a6518a7dc6015778283db801cbadf613bafd17f9af",
+    "fpga/rtl/generated/cordic_table.vh": "292932b2a11d1c250def6e4bf059b0c2d0495028593d63414fd74594068a7e95",
+    "fpga/rtl/generated/header3_fill.mem": "e02681e5b7013daf86c30208ca4987e9f3889e65b0e4d7b2d835e067137c2e7f",
+    "fpga/rtl/generated/grid_ord.mem": "d9cd6cd55f3e6f7afcf667ddccad029e6f80eb552a3bad0f61a7ba49e5094cdc",
+    "fpga/rtl/generated/header_params.vh": "f72549d219bdad84b58e2b7390c3025c83395fe8fec44d1990efac697f8c5086",
+    "fpga/rtl/generated/grid_params.vh": "ba75d876c066f2b6a6a8f53651ccac3b711c0c5218fb79da9f4cd7abc0fa4e54",
+    "fpga/rtl/generated/pilot_recip.mem": "4114e5922ec6416a21e95846637410981f0aee187ce9a9c8546f92621fddb922",
+    "fpga/rtl/generated/rs_params.vh": "df729491bd89387045fc7f6fd24a104e0add203ebdc72c3c0c16e76877d7906e",
+    "fpga/rtl/generated/grid_type.mem": "b789ed30ce0977e3e6d00db96dd8d986c420412612b805900238e34ee81bd23e",
+    "fpga/rtl/generated/gf_exp.mem": "3d7d46edd914bac9c206699308fd1c2f9ece78ffd11a8da09aa81e5ee21aae6b",
+    "fpga/rtl/generated/chanest_interp.mem": "2d9c8ba2d173df3f237b96078f1334a6392ef1d82e35d2fe058360c46c81b7fe",
+    "fpga/rtl/generated/header_bps.mem": "e9e4cf342c1e3cefd5023ebd148bb26d50c02c13c3155098ffe47bac3b601163",
+    "fpga/rtl/generated/gf_log.mem": "2728daab3d1baf3028c03c508ea2f9df0ebf8d9b990b18a2803bb1b548a3c461",
+    "fpga/rtl/generated/demap_params.vh": "1e448841f65f0bcb811627a1d8f8ea259a8ac32d873b5a7726156754b40a482d",
+    "fpga/rtl/generated/crc_params.vh": "c3a2a49f191a40a067ecb4ca2471b8939038bf7b11b68b662ebb34130e5632f3",
+    "fpga/rtl/generated/ofdm_params.vh": "6775d5eae367e377fd2ba0a0158c23871b253850d2a8f9d821e48d95150d1ebb",
+    "fpga/rtl/generated/eq_recip.mem": "6acfec8f3354f27f0365a54acff1eac140c49308e073dec91ff59487f6c2b467",
+    "fpga/rtl/generated/eq_params.vh": "4e19bbb17e038ab6a0993bdf6c355b9f1f461c28fdcd524fe88ad5aaef9c61e8",
+    "fpga/rtl/generated/chanest_params.vh": "70ed261072804a6ebf3cfb9a9958a9c8b1faa86b8d29f17f8605172b8c2eda08",
+    "fpga/rtl/generated/tx/header_mask.mem": "9ea420e9070064b24a903157c011f4f900145ca5762f86279e2aa2d41b5c7278",
+    "fpga/rtl/generated/tx/header_filler.mem": "144e805afe1fbefb150534d4a014cc41628c624ae2c88b11c22c849209cd27bb",
+    "fpga/rtl/generated/tx/payload_filler.mem": "1dcc2dce7dfa90abcdab29033365b50c3d6c0a64e5f6e378acceeb11b661ef1d",
+    "fpga/rtl/generated/tx/mapper.mem": "7187def473effb95548716dc1d8627aeef6245ee6ba9dfd1afde3cb04d9edce9",
+    "fpga/rtl/generated/tx/data_bins.mem": "3f71af5aaa625009358cfc0e2adefb1735f3b3a0157065ed621051159a7c1804",
+    "fpga/rtl/generated/tx/training.mem": "1276ec5c1e2d268fea796a6b65eb26254964cc56d78384073a2542765b30b8db",
+    "fpga/rtl/generated/tx/header_select.mem": "2b980a708aaa36a98c8eb6a906c3b8326fe0bf62253e3661d446f210858d0bac",
+    "fpga/rtl/generated/tx/preamble.mem": "2c944b9cc19423150f9a78c62ce32bacd6724c3bb57bff6202b703c918e0194a",
+    "fpga/rtl/generated/tx/grid_type.mem": "b789ed30ce0977e3e6d00db96dd8d986c420412612b805900238e34ee81bd23e"
+  },
+  "evidence": [
+    {
+      "source": "fpga/build/rx_top_impl_util.txt",
+      "snapshot": "rx_top_impl_util.txt",
+      "sha256": "57949efefc79f297432170cc9166d5b12ffd992497b304d62fcdf03ae1be939a"
+    },
+    {
+      "source": "fpga/build/rx_top_impl_util_hier.txt",
+      "snapshot": "rx_top_impl_util_hier.txt",
+      "sha256": "ebbbf716ceec134ebf921d5639db93ebefbca5b134b461c8904fdcd89221f6aa"
+    },
+    {
+      "source": "fpga/build/rx_top_impl_timing.txt",
+      "snapshot": "rx_top_impl_timing.txt",
+      "sha256": "aad0a68630c39b3e881f582bc5a3645d250dcf947f1bf3639190c03a7b7598e2"
+    },
+    {
+      "source": "fpga/build/rx_top_impl_drc.txt",
+      "snapshot": "rx_top_impl_drc.txt",
+      "sha256": "16841f4eb215b8464e23ce1f1bb346600c1fecda71989a0640cffbe0f1e78ee5"
+    },
+    {
+      "source": "fpga/build/vivado_tx/impl_util.txt",
+      "snapshot": "vivado_tx_impl_util.txt",
+      "sha256": "8323e2f79f7a8ea0501ea74118e0651b96063b9045e1afb195abad42012191c7"
+    },
+    {
+      "source": "fpga/build/vivado_tx/impl_util_hier.txt",
+      "snapshot": "vivado_tx_impl_util_hier.txt",
+      "sha256": "2f5b57bcb25045640bac4402d8a5459bcabb16547669f7f114c069b2ebca4f1b"
+    },
+    {
+      "source": "fpga/build/vivado_tx/impl_timing.txt",
+      "snapshot": "vivado_tx_impl_timing.txt",
+      "sha256": "634531a13dfd77f07c235b1b159da0aae5ddff4115d0b5c8d3bb66f1570ca58f"
+    },
+    {
+      "source": "fpga/build/vivado_tx/cdc.txt",
+      "snapshot": "vivado_tx_cdc.txt",
+      "sha256": "14a9b47f503d147bad7af20dad6639e6711ff30e56410137e5e4bed6496f24e0"
+    },
+    {
+      "source": "fpga/build/vivado_tx/drc.txt",
+      "snapshot": "vivado_tx_drc.txt",
+      "sha256": "6f337699d4edb783f03e18b9a8040cbf51c66d95217c1d61eb51949ed1fe990b"
+    },
+    {
+      "source": "fpga/build/rs_dec_util.txt",
+      "snapshot": "rs_dec_util.txt",
+      "sha256": "3a228acc233aec06dddedfbfae36e709389e8dcd28ac0a39314b9772ad67beb3"
+    },
+    {
+      "source": "fpga/build/rs_dec_util_hier.txt",
+      "snapshot": "rs_dec_util_hier.txt",
+      "sha256": "ba96fe41dab5692ab439a6d881e335e2822b8f34949173a065a34468f88054e5"
+    },
+    {
+      "source": "fpga/build/rs_dec_timing.txt",
+      "snapshot": "rs_dec_timing.txt",
+      "sha256": "736155b647af71d06c96c4cadc8102d178b625207040ad457253b63fe51dd8e1"
+    },
+    {
+      "source": "fpga/build/header_decode_v3_util.txt",
+      "snapshot": "header_decode_v3_util.txt",
+      "sha256": "49302d8bf303458fd5837de8258ad543db0d382daf1d43ec1a4c593134e7bdfb"
+    },
+    {
+      "source": "fpga/build/header_decode_v3_util_hier.txt",
+      "snapshot": "header_decode_v3_util_hier.txt",
+      "sha256": "6372990879ede5b37c51c282a3dfb7b8f249e23b0887a04d939645d1cc364b9a"
+    },
+    {
+      "source": "fpga/build/header_decode_v3_timing.txt",
+      "snapshot": "header_decode_v3_timing.txt",
+      "sha256": "6414c0395a57a714e2fb571970f748bfba1c92e7cb658a5f8a41c5794c7d24c5"
+    },
+    {
+      "source": "fpga/build/ip/xfft_256/xfft_256.xci",
+      "snapshot": "ip_xfft_256_xfft_256.xci",
+      "sha256": "bb0cf443392f57edbd43cbed4a8ad2e3dbd40ae0209e128ad571c716f391425c"
+    },
+    {
+      "source": "fpga/build/ip/tx_xfft_256/tx_xfft_256.xci",
+      "snapshot": "ip_tx_xfft_256_tx_xfft_256.xci",
+      "sha256": "298e957948eb381007f7b9a286196b9997df0ab4adbe2da9c583533cb8a41783"
+    }
+  ],
+  "nodes": [
+    {
+      "module": "rx_top",
+      "path": "rx_top",
+      "parent": "",
+      "parameters": {
+        "SAMPLE_W": 16,
+        "ACC_W": 48,
+        "FFT_W": 32,
+        "CE_IN_W": 20,
+        "EQ_W": 18,
+        "ANGLE_W": 16,
+        "BUF_W": 12,
+        "MAX_PAYLOAD_SYM": 128,
+        "SHIFT_FFT_TO_CE": 3,
+        "SHIFT_FFT_TO_EQ": 3
+      },
+      "mapping": {},
+      "line": null,
+      "source": "fpga/rtl/rx/rx_top.v"
+    },
+    {
+      "module": "rx_time_domain",
+      "path": "rx_top/u_td",
+      "parent": "rx_top",
+      "parameters": {
+        "SAMPLE_W": 16,
+        "ACC_W": 48,
+        "FFT_W": 32,
+        "ANGLE_W": 16,
+        "BUF_W": 12,
+        "MAX_PAYLOAD_SYM": 128
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "in_i": "in_i",
+        "in_q": "in_q",
+        "in_valid": "in_valid",
+        "cfg_body_valid": "td_cfg_valid",
+        "cfg_body_syms": "cfg_body_syms",
+        "frame_start": "frame_start",
+        "fft_re": "fft_re",
+        "fft_im": "fft_im",
+        "fft_valid": "fft_valid",
+        "fft_sof": "fft_sof",
+        "fft_stype": "fft_stype",
+        "fft_bin": "fft_bin"
+      },
+      "line": 157,
+      "source": "fpga/rtl/rx/rx_time_domain.v"
+    },
+    {
+      "module": "sc_sync_rtl",
+      "path": "rx_top/u_td/u_sync",
+      "parent": "rx_top/u_td",
+      "parameters": {
+        "SAMPLE_W": 16,
+        "LAG": 128,
+        "ACC_W": 48
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "in_i": "in_i",
+        "in_q": "in_q",
+        "in_valid": "in_valid",
+        "p_re": "p_re",
+        "p_im": "p_im",
+        "r_sum": "r_sum",
+        "out_valid": "sc_valid"
+      },
+      "line": 75,
+      "source": "fpga/rtl/rx/sc_sync_rtl.v"
+    },
+    {
+      "module": "frame_sync",
+      "path": "rx_top/u_td/u_fs",
+      "parent": "rx_top/u_td",
+      "parameters": {
+        "SAMPLE_W": 16,
+        "ACC_W": 48,
+        "BUF_W": 12,
+        "FRAME_LEN": 37984,
+        "THRESH_NUM": 3,
+        "THRESH_DEN": 10,
+        "SC_LATENCY": 4,
+        "STAGES": 16
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "in_i": "in_i",
+        "in_q": "in_q",
+        "in_valid": "in_valid",
+        "p_re": "p_re",
+        "p_im": "p_im",
+        "r_sum": "r_sum",
+        "sc_valid": "sc_valid",
+        "out_i": "fs_i",
+        "out_q": "fs_q",
+        "out_valid": "fs_valid",
+        "frame_start": "fs_start",
+        "detected": "fs_detected",
+        "start_index": "fs_index",
+        "det_p_re": "det_p_re",
+        "det_p_im": "det_p_im",
+        "cfo_loaded": "cfo_loaded"
+      },
+      "line": 86,
+      "source": "fpga/rtl/rx/frame_sync.v"
+    },
+    {
+      "module": "cfo_estimate",
+      "path": "rx_top/u_td/u_cfo_est",
+      "parent": "rx_top/u_td",
+      "parameters": {
+        "ACC_W": 48,
+        "DATA_W": 20,
+        "ANGLE_W": 16,
+        "STAGES": 16,
+        "LOG2_LAG": 7
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "p_re": "det_p_re",
+        "p_im": "det_p_im",
+        "p_valid": "fs_detected",
+        "angle_turns": "cfo_angle",
+        "d_phase": "cfo_dphase",
+        "out_valid": "cfo_angle_valid"
+      },
+      "line": 117,
+      "source": "fpga/rtl/rx/cfo_estimate.v"
+    },
+    {
+      "module": "cordic_vec",
+      "path": "rx_top/u_td/u_cfo_est/atan_inst",
+      "parent": "rx_top/u_td/u_cfo_est",
+      "parameters": {
+        "DATA_W": 20,
+        "ANGLE_W": 16,
+        "STAGES": 16
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "in_x": "cx",
+        "in_y": "cy",
+        "in_valid": "cv",
+        "out_angle": "angle_turns",
+        "out_mag": "",
+        "out_valid": "out_valid"
+      },
+      "line": 148,
+      "source": "fpga/rtl/rx/cordic_vec.v"
+    },
+    {
+      "module": "cfo_correct",
+      "path": "rx_top/u_td/u_cfo_cor",
+      "parent": "rx_top/u_td",
+      "parameters": {
+        "SAMPLE_W": 16,
+        "ANGLE_W": 16,
+        "STAGES": 16,
+        "LOG2_LAG": 7
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "in_i": "fsq_i",
+        "in_q": "fsq_q",
+        "in_valid": "fsq_valid",
+        "d_phase": "cfo_dphase",
+        "d_phase_valid": "cfo_loaded",
+        "out_i": "cor_i",
+        "out_q": "cor_q",
+        "out_valid": "cor_valid"
+      },
+      "line": 154,
+      "source": "fpga/rtl/rx/cfo_correct.v"
+    },
+    {
+      "module": "cordic_rot",
+      "path": "rx_top/u_td/u_cfo_cor/rot_inst",
+      "parent": "rx_top/u_td/u_cfo_cor",
+      "parameters": {
+        "DATA_W": 16,
+        "ANGLE_W": 16,
+        "STAGES": 16
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "in_x": "in_i",
+        "in_y": "in_q",
+        "in_z": "phase",
+        "in_valid": "in_valid",
+        "out_x": "out_i",
+        "out_y": "out_q",
+        "out_valid": "out_valid"
+      },
+      "line": 86,
+      "source": "fpga/rtl/rx/cordic_rot.v"
+    },
+    {
+      "module": "cp_fft",
+      "path": "rx_top/u_td/u_fft",
+      "parent": "rx_top/u_td",
+      "parameters": {
+        "SAMPLE_W": 16,
+        "FFT_SIZE": 256,
+        "CP_LEN": 32,
+        "OUT_W": 32
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "in_i": "cor_i",
+        "in_q": "cor_q",
+        "in_valid": "cor_valid && in_symbol",
+        "sof": "slot_sof && in_symbol",
+        "in_stype": "slot_stype",
+        "out_re": "fft_re",
+        "out_im": "fft_im",
+        "out_valid": "fft_valid",
+        "out_last": "",
+        "out_sof": "fft_sof",
+        "out_stype": "fft_stype",
+        "out_bin": "fft_bin",
+        "overflow": ""
+      },
+      "line": 225,
+      "source": "fpga/rtl/rx/cp_fft.v"
+    },
+    {
+      "module": "xfft_256",
+      "path": "rx_top/u_td/u_fft/fft_inst",
+      "parent": "rx_top/u_td/u_fft",
+      "parameters": {},
+      "mapping": {
+        "aclk": "clk",
+        "s_axis_config_tdata": "8'h01",
+        "s_axis_config_tvalid": "config_tvalid",
+        "s_axis_config_tready": "config_tready",
+        "s_axis_data_tdata": "s_tdata",
+        "s_axis_data_tvalid": "in_body",
+        "s_axis_data_tready": "s_tready",
+        "s_axis_data_tlast": "in_islast",
+        "m_axis_data_tdata": "m_tdata",
+        "m_axis_data_tvalid": "m_tvalid",
+        "m_axis_data_tready": "1'b1",
+        "m_axis_data_tlast": "m_tlast",
+        "event_frame_started": "",
+        "event_tlast_unexpected": "",
+        "event_tlast_missing": "",
+        "event_status_channel_halt": "",
+        "event_data_in_channel_halt": "",
+        "event_data_out_channel_halt": ""
+      },
+      "line": 135,
+      "source": "fpga/build/ip/xfft_256/xfft_256_stub.v"
+    },
+    {
+      "module": "rx_freq_domain",
+      "path": "rx_top/u_fd",
+      "parent": "rx_top",
+      "parameters": {
+        "FFT_W": 32,
+        "CE_IN_W": 20,
+        "EQ_W": 18,
+        "ANGLE_W": 16,
+        "SHIFT_FFT_TO_CE": 3,
+        "SHIFT_FFT_TO_EQ": 3,
+        "LLR_W": 4,
+        "BODY_BUF_SYMS": 8,
+        "B2_DEPTH": 512
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "in_valid": "fft_valid",
+        "in_re": "fft_re",
+        "in_im": "fft_im",
+        "in_bin": "fft_bin",
+        "in_sym_idx": "i1_sym",
+        "in_stype": "{1'b0, fft_stype}",
+        "in_fseq": "i1_fseq",
+        "in_frame_start": "a_new_frame",
+        "cfg_valid": "cfg_valid",
+        "cfg_err": "cfg_err",
+        "cfg_fseq": "cfg_fseq",
+        "cfg_body_syms": "cfg_body_syms",
+        "dsc_valid": "fd_dsc_valid",
+        "dsc_fseq": "fd_dsc[106:105]",
+        "dsc_ok": "fd_dsc[104]",
+        "dsc_len_bits": "fd_dsc[103:88]",
+        "dsc_mod": "fd_dsc[87:80]",
+        "dsc_crc": "fd_dsc[79:77]",
+        "dsc_fec0": "fd_dsc[76:72]",
+        "dsc_fec1": "fd_dsc[71:67]",
+        "dsc_dmrs": "fd_dsc[66:65]",
+        "dsc_c2_len": "fd_dsc[64:49]",
+        "dsc_user": "fd_dsc[48:1]",
+        "out_valid": "fd_out_valid",
+        "out_ready": "fd_out_ready",
+        "out_llr": "fd_out_llr",
+        "out_n": "fd_out_n",
+        "out_sc": "fd_out_sc",
+        "out_sym_idx": "fd_out_sym_idx",
+        "out_stype": "fd_out_stype",
+        "out_fseq": "fd_out_fseq",
+        "out_sym_start": "fd_out_sym_start",
+        "out_sym_end": "fd_out_sym_end",
+        "out_frame_start": "fd_out_frame_start",
+        "out_frame_end": "fd_out_frame_end",
+        "st_b1_overflow": "fd_err[0]",
+        "st_b2_overflow": "fd_err[1]",
+        "st_seq_err": "fd_err[2]",
+        "st_fseq_collision": "fd_err[3]",
+        "st_hdr_no_train": "fd_err[4]",
+        "st_cfg_unsupported": "fd_err[5]",
+        "st_b1_level": "",
+        "st_b1_hwm": "fd_b1_hwm",
+        "st_b2_hwm": "fd_b2_hwm"
+      },
+      "line": 225,
+      "source": "fpga/rtl/rx/rx_freq_domain.v"
+    },
+    {
+      "module": "sync_fifo_fwft",
+      "path": "rx_top/u_fd/u_b1",
+      "parent": "rx_top/u_fd",
+      "parameters": {
+        "WIDTH": 86,
+        "DEPTH": 2048
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "push": "in_valid",
+        "push_data": "{in_re, in_im, in_bin, in_sym_idx, in_stype, in_fseq, in_frame_start}",
+        "head_valid": "b1_hv",
+        "head_data": "b1_head",
+        "pop": "b1_pop",
+        "level": "st_b1_level",
+        "full": "b1_full",
+        "overflow": "st_b1_overflow",
+        "underflow": ""
+      },
+      "line": 206,
+      "source": "fpga/rtl/common/sync_fifo_fwft.v"
+    },
+    {
+      "module": "grid_extract",
+      "path": "rx_top/u_fd/u_grid",
+      "parent": "rx_top/u_fd",
+      "parameters": {
+        "DATA_W": 32,
+        "META_W": 16
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "in_re": "h1_re",
+        "in_im": "h1_im",
+        "in_valid": "s_valid",
+        "in_bin": "h1_bin",
+        "in_meta": "{h1_sym, s_stype, h1_fq, s_dm, s_lastb}",
+        "data_re": "gd_re",
+        "data_im": "gd_im",
+        "data_valid": "gd_valid",
+        "pilot_re": "gp_re",
+        "pilot_im": "gp_im",
+        "pilot_valid": "gp_valid",
+        "out_sc": "g_sc",
+        "out_meta": "g_meta",
+        "sym_done": ""
+      },
+      "line": 283,
+      "source": "fpga/rtl/rx/grid_extract.v"
+    },
+    {
+      "module": "ls_chanest",
+      "path": "rx_top/u_fd/u_ce",
+      "parent": "rx_top/u_fd",
+      "parameters": {
+        "IN_W": 20,
+        "H_W": 18,
+        "N_PILOT": 224,
+        "N_FFT": 256,
+        "SLOT_W": 8
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "pilot_re": "ce_sh_re[CE_IN_W-1:0]",
+        "pilot_im": "ce_sh_im[CE_IN_W-1:0]",
+        "pilot_valid": "ce_in",
+        "h_re": "ch_re",
+        "h_im": "ch_im",
+        "h_valid": "ch_valid",
+        "h_last": "ch_last",
+        "h_bin": "ch_bin"
+      },
+      "line": 319,
+      "source": "fpga/rtl/rx/ls_chanest.v"
+    },
+    {
+      "module": "grid_extract",
+      "path": "rx_top/u_fd/u_grid_h",
+      "parent": "rx_top/u_fd",
+      "parameters": {
+        "DATA_W": 18,
+        "META_W": 1
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "in_re": "ch_re",
+        "in_im": "ch_im",
+        "in_valid": "ch_valid",
+        "in_bin": "ch_bin",
+        "in_meta": "ch_last",
+        "data_re": "hd_re",
+        "data_im": "hd_im",
+        "data_valid": "hd_valid",
+        "pilot_re": "hp_re",
+        "pilot_im": "hp_im",
+        "pilot_valid": "hp_valid",
+        "out_sc": "h_sc",
+        "out_meta": "h_last_q",
+        "sym_done": ""
+      },
+      "line": 331,
+      "source": "fpga/rtl/rx/grid_extract.v"
+    },
+    {
+      "module": "mmse_eq",
+      "path": "rx_top/u_fd/u_eq_data",
+      "parent": "rx_top/u_fd",
+      "parameters": {
+        "W": 18,
+        "ACC_W": 40,
+        "PRD_W": 60,
+        "META_W": 24
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "rx_re": "eqd_sh_re[EQ_W-1:0]",
+        "rx_im": "eqd_sh_im[EQ_W-1:0]",
+        "h_re": "hs_d_re[g_sc]",
+        "h_im": "hs_d_im[g_sc]",
+        "in_valid": "gd_valid && (g_st == ST_HEADER || g_st == ST_DATA)",
+        "in_meta": "{g_sym, g_st, g_fq, g_sc, g_dm, g_lastb}",
+        "y_re": "eqd_re",
+        "y_im": "eqd_im",
+        "y_valid": "eqd_valid",
+        "y_meta": "eqd_meta",
+        "y_hh": "ed_hh"
+      },
+      "line": 393,
+      "source": "fpga/rtl/rx/mmse_eq.v"
+    },
+    {
+      "module": "mmse_eq",
+      "path": "rx_top/u_fd/u_eq_pilot",
+      "parent": "rx_top/u_fd",
+      "parameters": {
+        "W": 18,
+        "ACC_W": 40,
+        "PRD_W": 60,
+        "META_W": 18
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "rx_re": "eqp_sh_re[EQ_W-1:0]",
+        "rx_im": "eqp_sh_im[EQ_W-1:0]",
+        "h_re": "hs_p_re[g_sc[2:0]]",
+        "h_im": "hs_p_im[g_sc[2:0]]",
+        "in_valid": "gp_valid && (g_st == ST_DATA)",
+        "in_meta": "{g_sym, g_fq, g_sc}",
+        "y_re": "eqp_re",
+        "y_im": "eqp_im",
+        "y_valid": "eqp_valid",
+        "y_meta": "eqp_meta",
+        "y_hh": ""
+      },
+      "line": 402,
+      "source": "fpga/rtl/rx/mmse_eq.v"
+    },
+    {
+      "module": "pilot_cpe",
+      "path": "rx_top/u_fd/u_cpe",
+      "parent": "rx_top/u_fd",
+      "parameters": {
+        "DATA_W": 18,
+        "ANGLE_W": 16,
+        "STAGES": 16
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "data_re": "eqd_re",
+        "data_im": "eqd_im",
+        "data_valid": "cpe_dv",
+        "pilot_re": "eqp_re",
+        "pilot_im": "eqp_im",
+        "pilot_valid": "eqp_valid",
+        "sym_done": "cpe_sym_done",
+        "out_re": "cpe_re",
+        "out_im": "cpe_im",
+        "out_valid": "cpe_ov",
+        "cpe_angle": "",
+        "cpe_valid": ""
+      },
+      "line": 445,
+      "source": "fpga/rtl/rx/pilot_cpe.v"
+    },
+    {
+      "module": "cordic_vec",
+      "path": "rx_top/u_fd/u_cpe/u_vec",
+      "parent": "rx_top/u_fd/u_cpe",
+      "parameters": {
+        "DATA_W": 22,
+        "ANGLE_W": 16,
+        "STAGES": 16
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "in_x": "lat_re",
+        "in_y": "lat_im",
+        "in_valid": "vec_valid",
+        "out_angle": "vec_angle",
+        "out_mag": "vec_mag",
+        "out_valid": "vec_done"
+      },
+      "line": 134,
+      "source": "fpga/rtl/rx/cordic_vec.v"
+    },
+    {
+      "module": "cordic_rot",
+      "path": "rx_top/u_fd/u_cpe/u_rot",
+      "parent": "rx_top/u_fd/u_cpe",
+      "parameters": {
+        "DATA_W": 18,
+        "ANGLE_W": 16,
+        "STAGES": 16
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "in_x": "rot_x_d",
+        "in_y": "rot_y_d",
+        "in_z": "-cpe_angle",
+        "in_valid": "rot_valid_d",
+        "out_x": "out_re",
+        "out_y": "out_im",
+        "out_valid": "out_valid"
+      },
+      "line": 159,
+      "source": "fpga/rtl/rx/cordic_rot.v"
+    },
+    {
+      "module": "sync_fifo_fwft",
+      "path": "rx_top/u_fd/u_cpe_meta",
+      "parent": "rx_top/u_fd",
+      "parameters": {
+        "WIDTH": 24,
+        "DEPTH": 512
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "push": "cpe_dv",
+        "push_data": "{ed_kcnt, ed_sym, ed_fq, ed_sc, ed_dm, ed_lastb}",
+        "head_valid": "cm_hv",
+        "head_data": "cm_head",
+        "pop": "cpe_ov",
+        "level": "cm_level",
+        "full": "",
+        "overflow": "cm_ovf",
+        "underflow": "cm_unf"
+      },
+      "line": 462,
+      "source": "fpga/rtl/common/sync_fifo_fwft.v"
+    },
+    {
+      "module": "header_decode_v3",
+      "path": "rx_top/u_fd/u_hdec",
+      "parent": "rx_top/u_fd",
+      "parameters": {},
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "in_bit": "~eqd_re[EQ_W-1]",
+        "in_valid": "hdr_item",
+        "in_sof": "hdr_item && ed_sym == 8'(N_TRAIN) && ed_sc == 8'd0",
+        "done": "hx_done",
+        "fields_valid": "hx_valid",
+        "crc_ok": "",
+        "protocol_version": "",
+        "payload_len_bits": "hx_len",
+        "mod_scheme": "hx_mod",
+        "bits_per_symbol": "hx_bps",
+        "crc_code": "hx_crc",
+        "fec0_code": "hx_fec0",
+        "fec1_code": "hx_fec1",
+        "dmrs_code": "hx_dmrs",
+        "c2_len_bytes": "hx_c2",
+        "user_data": "hx_user"
+      },
+      "line": 495,
+      "source": "fpga/rtl/rx/header_decode_v3.v"
+    },
+    {
+      "module": "llr_weight",
+      "path": "rx_top/u_fd/u_llr_weight",
+      "parent": "rx_top/u_fd",
+      "parameters": {
+        "HW": 36
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "s_valid": "eqd_valid && ed_st == ST_HEADER && ed_sym == 8'(N_TRAIN)",
+        "s_hh": "ed_hh",
+        "s_last": "ed_sc == SC_DLAST",
+        "s_fseq": "ed_fq",
+        "th0": "w_th0",
+        "th1": "w_th1",
+        "th2": "w_th2",
+        "th3": "w_th3",
+        "w_valid": "w_valid",
+        "w_fseq": "w_fseq"
+      },
+      "line": 591,
+      "source": "fpga/rtl/rx/llr_weight.v"
+    },
+    {
+      "module": "demapper_soft",
+      "path": "rx_top/u_fd/g_soft_dm.u_dm",
+      "parent": "rx_top/u_fd",
+      "parameters": {
+        "W": 18,
+        "META_W": 22
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "y_re": "cpe_re",
+        "y_im": "cpe_im",
+        "kcnt": "cpe_ov ? cm_kcnt : 3'd3",
+        "mod_scheme": "cm_dm",
+        "in_valid": "dm_in_v",
+        "in_meta": "{cm_sym, ST_DATA, cm_fq, cm_sc, cm_lastb}",
+        "llr": "dm_llr",
+        "n_bits": "dm_n",
+        "out_valid": "dm_v",
+        "out_meta": "dm_meta"
+      },
+      "line": 612,
+      "source": "fpga/rtl/rx/demapper_soft.v"
+    },
+    {
+      "module": "sync_fifo_fwft",
+      "path": "rx_top/u_fd/u_b2",
+      "parent": "rx_top/u_fd",
+      "parameters": {
+        "WIDTH": 52,
+        "DEPTH": 512
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "push": "dm_v",
+        "push_data": "{o_llr, dm_n[2:0], o_sc, o_sym, o_st, o_fq,\n                    o_sym_start, o_sym_end, o_frame_start, o_frame_end}",
+        "head_valid": "out_valid",
+        "head_data": "b2_head",
+        "pop": "out_ready",
+        "level": "b2_level",
+        "full": "",
+        "overflow": "st_b2_overflow",
+        "underflow": ""
+      },
+      "line": 660,
+      "source": "fpga/rtl/common/sync_fifo_fwft.v"
+    },
+    {
+      "module": "cdc_reset_sync",
+      "path": "rx_top/u_rst_bd",
+      "parent": "rx_top",
+      "parameters": {
+        "STAGES": 3
+      },
+      "mapping": {
+        "clk": "clk_bd",
+        "rst_in": "rst",
+        "rst_out": "rst_bd"
+      },
+      "line": 255,
+      "source": "fpga/rtl/common/cdc_reset_sync.v"
+    },
+    {
+      "module": "cdc_async_fifo",
+      "path": "rx_top/u_i2_cdc",
+      "parent": "rx_top",
+      "parameters": {
+        "WIDTH": 52,
+        "DEPTH": 16
+      },
+      "mapping": {
+        "wclk": "clk",
+        "wrst": "rst",
+        "w_valid": "fd_out_valid",
+        "w_ready": "fd_out_ready",
+        "w_data": "{fd_out_llr, fd_out_n, fd_out_sc, fd_out_sym_idx, fd_out_stype,\n                 fd_out_fseq, fd_out_sym_start, fd_out_sym_end,\n                 fd_out_frame_start, fd_out_frame_end}",
+        "rclk": "clk_bd",
+        "rrst": "rst_bd",
+        "r_valid": "bd_in_valid",
+        "r_ready": "bd_in_ready",
+        "r_data": "{bd_in_llr, bd_in_n, bd_in_sc, bd_in_sym_idx, bd_in_stype,\n                 bd_in_fseq, bd_in_ss, bd_in_se, bd_in_fs, bd_in_fe}"
+      },
+      "line": 265,
+      "source": "fpga/rtl/common/cdc_async_fifo.v"
+    },
+    {
+      "module": "cdc_async_fifo",
+      "path": "rx_top/u_dsc_cdc",
+      "parent": "rx_top",
+      "parameters": {
+        "WIDTH": 107,
+        "DEPTH": 4
+      },
+      "mapping": {
+        "wclk": "clk",
+        "wrst": "rst",
+        "w_valid": "fd_dsc_valid",
+        "w_ready": "",
+        "w_data": "fd_dsc",
+        "rclk": "clk_bd",
+        "rrst": "rst_bd",
+        "r_valid": "bd_dsc_valid",
+        "r_ready": "bd_dsc_ready",
+        "r_data": "bd_dsc"
+      },
+      "line": 278,
+      "source": "fpga/rtl/common/cdc_async_fifo.v"
+    },
+    {
+      "module": "rx_bit_domain",
+      "path": "rx_top/u_bd",
+      "parent": "rx_top",
+      "parameters": {
+        "LLR_W": 4,
+        "MAX_PAYLOAD_SYM": 128,
+        "CB_DEPTH": 4096,
+        "IL2": 1
+      },
+      "mapping": {
+        "clk": "clk_bd",
+        "rst": "rst_bd",
+        "in_valid": "bd_in_valid",
+        "in_ready": "bd_in_ready",
+        "in_llr": "bd_in_llr",
+        "in_n": "bd_in_n",
+        "in_sc": "bd_in_sc",
+        "in_sym_idx": "bd_in_sym_idx",
+        "in_stype": "bd_in_stype",
+        "in_fseq": "bd_in_fseq",
+        "in_sym_start": "bd_in_ss",
+        "in_sym_end": "bd_in_se",
+        "in_frame_start": "bd_in_fs",
+        "in_frame_end": "bd_in_fe",
+        "dsc_valid": "bd_dsc_valid",
+        "dsc_ready": "bd_dsc_ready",
+        "dsc_fseq": "bd_dsc[106:105]",
+        "dsc_ok": "bd_dsc[104]",
+        "dsc_len_bits": "bd_dsc[103:88]",
+        "dsc_mod": "bd_dsc[87:80]",
+        "dsc_crc": "bd_dsc[79:77]",
+        "dsc_fec0": "bd_dsc[76:72]",
+        "dsc_fec1": "bd_dsc[71:67]",
+        "dsc_dmrs": "bd_dsc[66:65]",
+        "dsc_c2_len": "bd_dsc[64:49]",
+        "dsc_user": "bd_dsc[48:1]",
+        "hdr_valid": "hdr_valid",
+        "hdr_dmrs": "dmrs_code",
+        "hdr_payload_len_bits": "payload_len_bits",
+        "hdr_mod_scheme": "mod_scheme",
+        "hdr_fec0": "fec0_code",
+        "hdr_fec1": "fec1_code",
+        "hdr_crc": "crc_code",
+        "hdr_c2_len_bytes": "c2_len_bytes",
+        "hdr_user": "user_data",
+        "out_valid": "out_unit_valid",
+        "out_byte": "out_unit",
+        "out_last": "out_unit_last",
+        "out_status": "out_status",
+        "out_crc_ok": "out_crc_ok",
+        "out_rs_ok": "out_rs_ok",
+        "out_fseq": "",
+        "frame_done": "frame_done",
+        "st_cb_overflow": "fifo_overflow",
+        "st_unit_collision": "bd_err[0]",
+        "st_seq_err": "bd_err[1]",
+        "st_cb_hwm": "bd_cb_hwm"
+      },
+      "line": 291,
+      "source": "fpga/rtl/rx/rx_bit_domain.v"
+    },
+    {
+      "module": "sync_fifo_fwft",
+      "path": "rx_top/u_bd/u_geo",
+      "parent": "rx_top/u_bd",
+      "parameters": {
+        "WIDTH": 73,
+        "DEPTH": 4
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "push": "geo_push",
+        "push_data": "{g_bits, g_e, g_rows, g_cols, g_p}",
+        "head_valid": "geo_hv",
+        "head_data": "geo_head",
+        "pop": "geo_pop",
+        "level": "",
+        "full": "",
+        "overflow": "",
+        "underflow": ""
+      },
+      "line": 136,
+      "source": "fpga/rtl/common/sync_fifo_fwft.v"
+    },
+    {
+      "module": "sync_fifo_fwft",
+      "path": "rx_top/u_bd/u_cb",
+      "parent": "rx_top/u_bd",
+      "parameters": {
+        "WIDTH": 27,
+        "DEPTH": 4096
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "push": "acc_dat",
+        "push_data": "{in_first, in_n[2:1], in_llr}",
+        "head_valid": "cb_hv",
+        "head_data": "cb_head",
+        "pop": "cb_pop",
+        "level": "cb_level",
+        "full": "cb_full",
+        "overflow": "st_cb_overflow",
+        "underflow": ""
+      },
+      "line": 199,
+      "source": "fpga/rtl/common/sync_fifo_fwft.v"
+    },
+    {
+      "module": "sync_fifo_fwft",
+      "path": "rx_top/u_bd/u_fq",
+      "parent": "rx_top/u_bd",
+      "parameters": {
+        "WIDTH": 2,
+        "DEPTH": 4
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "push": "in_first",
+        "push_data": "in_fseq",
+        "head_valid": "fq_hv",
+        "head_data": "fq_head",
+        "pop": "fq_pop",
+        "level": "",
+        "full": "",
+        "overflow": "",
+        "underflow": ""
+      },
+      "line": 209,
+      "source": "fpga/rtl/common/sync_fifo_fwft.v"
+    },
+    {
+      "module": "il2_deint",
+      "path": "rx_top/u_bd/g_il2.u_il2",
+      "parent": "rx_top/u_bd",
+      "parameters": {
+        "LLR_W": 4,
+        "N_DATA": 216
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "in_hv": "cb_hv",
+        "in_head": "cb_head",
+        "in_pop": "cb_pop",
+        "out_hv": "u_hv",
+        "out_head": "u_head",
+        "out_pop": "u_pop"
+      },
+      "line": 224,
+      "source": "fpga/rtl/rx/il2_deint.v"
+    },
+    {
+      "module": "sync_fifo_fwft",
+      "path": "rx_top/u_bd/g_il2.u_il2/u_of",
+      "parent": "rx_top/u_bd/g_il2.u_il2",
+      "parameters": {
+        "WIDTH": 27,
+        "DEPTH": 8
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "push": "s2_v",
+        "push_data": "{s2_first, 2'd1, {(GW - 2*LLR_W){1'b0}}, ll1, ll0}",
+        "head_valid": "of_hv",
+        "head_data": "of_head",
+        "pop": "of_hv && out_pop",
+        "level": "of_level",
+        "full": "",
+        "overflow": "",
+        "underflow": ""
+      },
+      "line": 123,
+      "source": "fpga/rtl/common/sync_fifo_fwft.v"
+    },
+    {
+      "module": "viterbi_dec_soft",
+      "path": "rx_top/u_bd/g_soft.u_vit",
+      "parent": "rx_top/u_bd",
+      "parameters": {
+        "TB_DISCARD": 42,
+        "TB_GROUP": 42,
+        "RAM_AW": 8,
+        "SYM_W": 4,
+        "PM_W": 10,
+        "NORM": 0,
+        "OPT": 1
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "start": "f_start",
+        "sym": "sym_q",
+        "in_valid": "vit_push",
+        "in_ready": "vit_ready",
+        "last": "vit_last",
+        "out_bit": "vit_bit",
+        "out_valid": "vit_valid",
+        "frame_done": "vit_done"
+      },
+      "line": 329,
+      "source": "fpga/rtl/common/viterbi_dec_soft.v"
+    },
+    {
+      "module": "deinterleaver",
+      "path": "rx_top/u_bd/u_di",
+      "parent": "rx_top/u_bd",
+      "parameters": {
+        "UNIT_W": 8,
+        "MAX_UNITS": 16384,
+        "CNT_W": 15
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "n_units": "{1'b0, fr_e}",
+        "rows": "{1'b0, fr_rows}",
+        "cols": "{1'b0, fr_cols}",
+        "start": "f_start_q",
+        "in_unit": "di_unit",
+        "in_valid": "di_pend",
+        "in_ready": "di_ready",
+        "out_unit": "di_out",
+        "out_valid": "di_ov",
+        "out_last": "di_ol",
+        "out_ready": "rq_level < 4'd6"
+      },
+      "line": 377,
+      "source": "fpga/rtl/rx/deinterleaver.v"
+    },
+    {
+      "module": "sync_fifo_fwft",
+      "path": "rx_top/u_bd/u_rq",
+      "parent": "rx_top/u_bd",
+      "parameters": {
+        "WIDTH": 8,
+        "DEPTH": 8
+      },
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "push": "di_ov",
+        "push_data": "di_out",
+        "head_valid": "rq_hv",
+        "head_data": "rq_head",
+        "pop": "rq_hv && rs_rdy",
+        "level": "rq_level",
+        "full": "rq_full",
+        "overflow": "",
+        "underflow": ""
+      },
+      "line": 383,
+      "source": "fpga/rtl/common/sync_fifo_fwft.v"
+    },
+    {
+      "module": "rs_dec",
+      "path": "rx_top/u_bd/u_rs",
+      "parent": "rx_top/u_bd",
+      "parameters": {},
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "start": "f_start_q",
+        "e_bytes": "fr_e",
+        "in_valid": "rq_hv",
+        "in_ready": "rs_rdy",
+        "in_byte": "rq_head",
+        "out_valid": "rs_v",
+        "out_byte": "rs_b",
+        "out_cw_last": "rs_cwl",
+        "out_cw_ok": "rs_cwok",
+        "out_frame_last": "rs_fl"
+      },
+      "line": 392,
+      "source": "fpga/rtl/rx/rs_dec.v"
+    },
+    {
+      "module": "tx_top",
+      "path": "tx_top",
+      "parent": "",
+      "parameters": {},
+      "mapping": {},
+      "line": null,
+      "source": "fpga/rtl/tx/tx_top.v"
+    },
+    {
+      "module": "tx_bit_domain",
+      "path": "tx_top/bit_domain",
+      "parent": "tx_top",
+      "parameters": {
+        "MAX_BYTES": 8191,
+        "H3_MASK_FILE": "\"rtl/generated/header3_mask.mem\"",
+        "H3_SEL_FILE": "\"rtl/generated/header3_sel.mem\"",
+        "H3_FILL_FILE": "\"rtl/generated/header3_fill.mem\"",
+        "PAYLOAD_FILL_FILE": "\"rtl/generated/tx/payload_filler.mem\""
+      },
+      "mapping": {
+        "clk_bit": "clk_bit",
+        "rst": "br[1]",
+        "cfg_valid": "cfg_valid",
+        "cfg_ready": "cfg_ready",
+        "cfg_payload_bits": "cfg_payload_bits",
+        "cfg_mod": "cfg_mod",
+        "cfg_dmrs": "cfg_dmrs",
+        "cfg_user": "cfg_user",
+        "cfg_fseq": "cfg_fseq",
+        "in_valid": "in_valid",
+        "in_ready": "in_ready",
+        "in_byte": "in_byte",
+        "in_last": "in_last",
+        "out_valid": "bv",
+        "out_ready": "ready",
+        "out_bits": "bitem[5:0]",
+        "out_n": "bitem[8:6]",
+        "out_sc": "bitem[16:9]",
+        "out_sym_idx": "bitem[24:17]",
+        "out_stype": "bitem[27:25]",
+        "out_fseq": "bitem[29:28]",
+        "out_frame_start": "bitem[30]",
+        "out_frame_end": "bitem[31]",
+        "frame_done": "bit_done",
+        "st_error": "st_bit_error"
+      },
+      "line": 21,
+      "source": "fpga/rtl/tx/tx_bit_domain.v"
+    },
+    {
+      "module": "tx_stream_cdc",
+      "path": "tx_top/crossing",
+      "parent": "tx_top",
+      "parameters": {
+        "WIDTH": 32
+      },
+      "mapping": {
+        "wclk": "clk_bit",
+        "rclk": "clk_sample",
+        "arst": "arst",
+        "w_valid": "bv",
+        "w_ready": "ready",
+        "w_data": "bitem",
+        "r_valid": "cvalid",
+        "r_ready": "cready",
+        "r_data": "citem"
+      },
+      "line": 29,
+      "source": "fpga/rtl/tx/tx_stream_cdc.v"
+    },
+    {
+      "module": "tx_freq_domain",
+      "path": "tx_top/freq_domain",
+      "parent": "tx_top",
+      "parameters": {
+        "MAP_FILE": "\"rtl/generated/tx/mapper.mem\"",
+        "GRID_FILE": "\"rtl/generated/tx/grid_type.mem\"",
+        "BIN_FILE": "\"rtl/generated/tx/data_bins.mem\"",
+        "TRAIN_FILE": "\"rtl/generated/tx/training.mem\""
+      },
+      "mapping": {
+        "clk": "clk_sample",
+        "rst": "sr[1]",
+        "in_valid": "cvalid",
+        "in_ready": "cready",
+        "in_bits": "citem[5:0]",
+        "in_n": "citem[8:6]",
+        "in_sc": "citem[16:9]",
+        "in_sym_idx": "citem[24:17]",
+        "in_stype": "citem[27:25]",
+        "in_fseq": "citem[29:28]",
+        "in_frame_start": "citem[30]",
+        "in_frame_end": "citem[31]",
+        "out_valid": "fv",
+        "out_ready": "fr",
+        "out_re": "re",
+        "out_im": "im",
+        "out_bin": "bin",
+        "out_sym_idx": "sym",
+        "out_stype": "st",
+        "out_fseq": "fq",
+        "out_frame_start": "fs",
+        "out_frame_end": "fe",
+        "out_bad": "fbad",
+        "st_error": "st_freq_error"
+      },
+      "line": 33,
+      "source": "fpga/rtl/tx/tx_freq_domain.v"
+    },
+    {
+      "module": "tx_time_domain",
+      "path": "tx_top/time_domain",
+      "parent": "tx_top",
+      "parameters": {
+        "PREAMBLE_FILE": "\"rtl/generated/tx/preamble.mem\""
+      },
+      "mapping": {
+        "clk": "clk_sample",
+        "rst": "sr[1]",
+        "sample_ce": "sample_ce",
+        "in_valid": "fv",
+        "in_ready": "fr",
+        "in_re": "re",
+        "in_im": "im",
+        "in_bin": "bin",
+        "in_sym_idx": "sym",
+        "in_stype": "st",
+        "in_fseq": "fq",
+        "in_frame_start": "fs",
+        "in_frame_end": "fe",
+        "in_bad": "fbad",
+        "out_valid": "out_valid",
+        "out_i": "out_i",
+        "out_q": "out_q",
+        "out_active": "out_active",
+        "out_frame_start": "out_frame_start",
+        "out_frame_end": "out_frame_end",
+        "out_fseq": "out_fseq",
+        "st_sequence_error": "st_sequence_error",
+        "st_underrun": "st_underrun",
+        "st_clipped": "st_clipped",
+        "st_abort_count": "st_abort_count",
+        "st_ifft_error": "st_ifft_error"
+      },
+      "line": 38,
+      "source": "fpga/rtl/tx/tx_time_domain.v"
+    },
+    {
+      "module": "tx_ifft_engine",
+      "path": "tx_top/time_domain/ifft",
+      "parent": "tx_top/time_domain",
+      "parameters": {},
+      "mapping": {
+        "clk": "clk",
+        "rst": "rst",
+        "s_valid": "svalid",
+        "s_ready": "sready",
+        "s_re": "sample_input[31:16]",
+        "s_im": "sample_input[15:0]",
+        "s_last": "feed_count==256",
+        "m_valid": "mvalid",
+        "m_ready": "mready",
+        "m_re": "mre",
+        "m_im": "mim",
+        "m_last": "mlast",
+        "st_error": "st_ifft_error"
+      },
+      "line": 62,
+      "source": "fpga/rtl/tx/tx_ifft_engine.v"
+    },
+    {
+      "module": "tx_xfft_256",
+      "path": "tx_top/time_domain/ifft/core",
+      "parent": "tx_top/time_domain/ifft",
+      "parameters": {},
+      "mapping": {
+        "aclk": "clk",
+        "aresetn": "!rst",
+        "s_axis_config_tdata": "8'h00",
+        "s_axis_config_tvalid": "!configured&&!rst",
+        "s_axis_config_tready": "config_ready",
+        "s_axis_data_tdata": "{s_im,s_re}",
+        "s_axis_data_tvalid": "s_valid&&configured&&!rst",
+        "s_axis_data_tready": "core_ready",
+        "s_axis_data_tlast": "s_last",
+        "m_axis_data_tdata": "data",
+        "m_axis_data_tvalid": "m_valid",
+        "m_axis_data_tready": "m_ready",
+        "m_axis_data_tlast": "m_last",
+        "event_frame_started": "",
+        "event_tlast_unexpected": "unexpected",
+        "event_tlast_missing": "missing",
+        "event_status_channel_halt": "",
+        "event_data_in_channel_halt": "",
+        "event_data_out_channel_halt": "halt"
+      },
+      "line": 26,
+      "source": "fpga/build/ip/tx_xfft_256/tx_xfft_256_stub.v"
+    }
+  ]
+}

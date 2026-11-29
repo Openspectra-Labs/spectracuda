@@ -1,0 +1,94 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.2 (lin64) Build 6299465 Fri Nov 14 12:34:56 MST 2025
+| Date         : Sat Oct 10 04:57:36 2026
+| Host         : BEN-BLR-COM-298 running 64-bit Ubuntu 24.04 LTS
+| Command      : report_utilization -hierarchical -file /home/abhi/work/spectracuda-fpga/fpga/build/vivado_tx/impl_util_hier.txt
+| Design       : tx_top
+| Device       : xc7a50tcsg325-1
+| Speed File   : -1
+| Design State : Routed
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++--------------------------------------------------------------------+--------------------------------------------------------+------------+------------+---------+------+------+--------+--------+------------+
+|                              Instance                              |                         Module                         | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | DSP Blocks |
++--------------------------------------------------------------------+--------------------------------------------------------+------------+------------+---------+------+------+--------+--------+------------+
+| tx_top                                                             |                                                  (top) |       5765 |       3678 |    1553 |  534 | 5710 |      8 |      6 |          9 |
+|   (tx_top)                                                         |                                                  (top) |          0 |          0 |       0 |    0 |    4 |      0 |      0 |          0 |
+|   bit_domain                                                       |                                          tx_bit_domain |       2018 |       1530 |     488 |    0 | 1548 |      8 |      0 |          0 |
+|   crossing                                                         |                                          tx_stream_cdc |         66 |         44 |      22 |    0 |   83 |      0 |      0 |          0 |
+|   freq_domain                                                      |                                         tx_freq_domain |        583 |        231 |     352 |    0 |  120 |      0 |      1 |          0 |
+|   time_domain                                                      |                                         tx_time_domain |       3100 |       1875 |     691 |  534 | 3955 |      0 |      5 |          9 |
+|     (time_domain)                                                  |                                         tx_time_domain |       1067 |        407 |     660 |    0 |  237 |      0 |      2 |          0 |
+|     ifft                                                           |                                         tx_ifft_engine |       2033 |       1468 |      31 |  534 | 3718 |      0 |      3 |          9 |
+|       core                                                         |                                            tx_xfft_256 |       2011 |       1446 |      31 |  534 | 3716 |      0 |      3 |          9 |
+|         U0                                                         |                                tx_xfft_256xfft_v9_1_15 |       2011 |       1446 |      31 |  534 | 3716 |      0 |      3 |          9 |
+|           i_synth                                                  |                            tx_xfft_256xfft_v9_1_15_viv |       2011 |       1446 |      31 |  534 | 3716 |      0 |      3 |          9 |
+|             axi_wrapper                                            |                                 tx_xfft_256axi_wrapper |        143 |         99 |       0 |   44 |  245 |      0 |      0 |          0 |
+|               gen_input_fifo_read_default.data_in_channel_fifo     |      tx_xfft_256axi_wrapper_input_fifo__parameterized0 |         65 |         48 |       0 |   17 |  144 |      0 |      0 |          0 |
+|                 (gen_input_fifo_read_default.data_in_channel_fifo) |      tx_xfft_256axi_wrapper_input_fifo__parameterized0 |          2 |          2 |       0 |    0 |   68 |      0 |      0 |          0 |
+|                 gen_non_real_time.data_in_fifo_pt1                 |               tx_xfft_256glb_ifx_slave__parameterized0 |         63 |         46 |       0 |   17 |   76 |      0 |      0 |          0 |
+|               data_out_channel                                     |                     tx_xfft_256axi_wrapper_output_fifo |         42 |         15 |       0 |   27 |   59 |      0 |      0 |          0 |
+|                 gen_non_real_time.fifo                             |                              tx_xfft_256glb_ifx_master |         38 |         11 |       0 |   27 |   59 |      0 |      0 |          0 |
+|                   fifo0                                            |                tx_xfft_256glb_srl_fifo__parameterized3 |         38 |         11 |       0 |   27 |   59 |      0 |      0 |          0 |
+|             non_native_flt_non_ssr_fft.xfft_inst                   |                           tx_xfft_256xfft_v9_1_15_core |       1869 |       1348 |      31 |  490 | 3471 |      0 |      3 |          9 |
+|               non_floating_point.arch_d.xfft_inst                  |                              tx_xfft_256xfft_v9_1_15_d |       1869 |       1348 |      31 |  490 | 3471 |      0 |      3 |          9 |
+|                 (non_floating_point.arch_d.xfft_inst)              |                              tx_xfft_256xfft_v9_1_15_d |          7 |          7 |       0 |    0 |  143 |      0 |      0 |          0 |
+|                 has_bit_reverse.pe_out_reg                         |                  tx_xfft_256shift_ram__parameterized61 |         25 |          0 |       0 |   25 |   50 |      0 |      0 |          0 |
+|                 pe_gen[0].natural_order_input.PE                   |                                      tx_xfft_256r22_pe |        493 |        322 |      31 |  140 |  831 |      0 |      1 |          3 |
+|                   hasbf2.FB_2.BF_2                                 |                      tx_xfft_256r22_bf__parameterized0 |        223 |        132 |       0 |   91 |  290 |      0 |      0 |          0 |
+|                     MEM                                            |                  tx_xfft_256r22_memory__parameterized0 |         72 |          0 |       0 |   72 |   36 |      0 |      0 |          0 |
+|                       dist_ram.srlram.ram                          |                              tx_xfft_256r22_srl_memory |         72 |          0 |       0 |   72 |   36 |      0 |      0 |          0 |
+|                         fixed_length.shift_ram                     |    tx_xfft_256c_shift_ram_v12_0_20_viv__parameterized3 |         72 |          0 |       0 |   72 |   36 |      0 |      0 |          0 |
+|                           i_bb_inst                                | tx_xfft_256c_shift_ram_v12_0_20_legacy__parameterized3 |         72 |          0 |       0 |   72 |   36 |      0 |      0 |          0 |
+|                     BTFLY0                                         |                tx_xfft_256r22_bfly_byp__parameterized0 |         76 |         76 |       0 |    0 |   72 |      0 |      0 |          0 |
+|                   FB_1.BF_1                                        |                                      tx_xfft_256r22_bf |        129 |         90 |       0 |   39 |  211 |      0 |      1 |          0 |
+|                     BTFLY0                                         |                                tx_xfft_256r22_bfly_byp |         72 |         72 |       0 |    0 |   68 |      0 |      0 |          0 |
+|                   has_TW_mult.MULT                                 |                                        tx_xfft_256cmpy |         32 |         32 |       0 |    0 |  193 |      0 |      0 |          3 |
+|                     i_cmpy                                         |                          tx_xfft_256cmpy_v6_0_27_synth |         32 |         32 |       0 |    0 |  193 |      0 |      0 |          3 |
+|                       three_mult_structure.use_dsp.i_dsp           |                                tx_xfft_256cmpy_3_dsp48 |         32 |         32 |       0 |    0 |  193 |      0 |      0 |          3 |
+|                         mult1_preadder_d_plus_a.mult1              |                           tx_xfft_256cmpy_3_dsp48_mult |          0 |          0 |       0 |    0 |   53 |      0 |      0 |          1 |
+|                           mult                                     |                                         tx_xfft_256dsp |          0 |          0 |       0 |    0 |   53 |      0 |      0 |          1 |
+|                         optionally_negate_inputs                   |                              tx_xfft_256input_negation |         32 |         32 |       0 |    0 |   70 |      0 |      0 |          0 |
+|                   has_TW_mult.TW                                   |                                  tx_xfft_256r22_tw_gen |         62 |         31 |      31 |    0 |   95 |      0 |      0 |          0 |
+|                     twiddle_generator                              |                                 tx_xfft_256twiddle_gen |         47 |         16 |      31 |    0 |   67 |      0 |      0 |          0 |
+|                       tw2.twgen2                                   |                               tx_xfft_256twgen_distmem |         47 |         16 |      31 |    0 |   67 |      0 |      0 |          0 |
+|                 pe_gen[1].natural_order_input.PE                   |                      tx_xfft_256r22_pe__parameterized0 |        496 |        358 |       0 |  138 |  896 |      0 |      0 |          3 |
+|                   hasbf2.FW_2.BF_2                                 |                                   tx_xfft_256r22_bf_sp |        175 |        130 |       0 |   45 |  302 |      0 |      0 |          0 |
+|                   FB_1.BF_1                                        |                      tx_xfft_256r22_bf__parameterized1 |        181 |        100 |       0 |   81 |  240 |      0 |      0 |          0 |
+|                     BTFLY0                                         |                tx_xfft_256r22_bfly_byp__parameterized1 |         80 |         80 |       0 |    0 |   80 |      0 |      0 |          0 |
+|                   has_TW_mult.MULT                                 |                        tx_xfft_256cmpy__parameterized0 |         49 |         49 |       0 |    0 |  225 |      0 |      0 |          3 |
+|                     i_cmpy                                         |          tx_xfft_256cmpy_v6_0_27_synth__parameterized0 |         49 |         49 |       0 |    0 |  225 |      0 |      0 |          3 |
+|                       three_mult_structure.use_dsp.i_dsp           |                tx_xfft_256cmpy_3_dsp48__parameterized0 |         49 |         49 |       0 |    0 |  225 |      0 |      0 |          3 |
+|                         optionally_negate_inputs                   |              tx_xfft_256input_negation__parameterized0 |         33 |         33 |       0 |    0 |   76 |      0 |      0 |          0 |
+|                         mult1_preadder_d_plus_a.mult1              |           tx_xfft_256cmpy_3_dsp48_mult__parameterized2 |          0 |          0 |       0 |    0 |   55 |      0 |      0 |          1 |
+|                           mult                                     |                         tx_xfft_256dsp__parameterized2 |          0 |          0 |       0 |    0 |   55 |      0 |      0 |          1 |
+|                   has_TW_mult.TW                                   |                  tx_xfft_256r22_tw_gen__parameterized0 |         43 |         43 |       0 |    0 |   89 |      0 |      0 |          0 |
+|                     twiddle_generator                              |                 tx_xfft_256twiddle_gen__parameterized0 |         32 |         32 |       0 |    0 |   67 |      0 |      0 |          0 |
+|                       tw2.twgen2                                   |               tx_xfft_256twgen_distmem__parameterized0 |         32 |         32 |       0 |    0 |   67 |      0 |      0 |          0 |
+|                 pe_gen[2].natural_order_input.PE                   |                      tx_xfft_256r22_pe__parameterized1 |        428 |        326 |       0 |  102 |  853 |      0 |      0 |          3 |
+|                   hasbf2.FW_2.BF_2                                 |                   tx_xfft_256r22_bf_sp__parameterized1 |        190 |        142 |       0 |   48 |  330 |      0 |      0 |          0 |
+|                   FW_1.BF_1                                        |                   tx_xfft_256r22_bf_sp__parameterized0 |        133 |         88 |       0 |   45 |  219 |      0 |      0 |          0 |
+|                   has_TW_mult.MULT                                 |                        tx_xfft_256cmpy__parameterized1 |         44 |         44 |       0 |    0 |  228 |      0 |      0 |          3 |
+|                     i_cmpy                                         |          tx_xfft_256cmpy_v6_0_27_synth__parameterized1 |         44 |         44 |       0 |    0 |  228 |      0 |      0 |          3 |
+|                       three_mult_structure.use_dsp.i_dsp           |                tx_xfft_256cmpy_3_dsp48__parameterized1 |         44 |         44 |       0 |    0 |  228 |      0 |      0 |          3 |
+|                         optionally_negate_inputs                   |              tx_xfft_256input_negation__parameterized1 |         29 |         29 |       0 |    0 |   78 |      0 |      0 |          0 |
+|                         mult1_preadder_d_plus_a.mult1              |           tx_xfft_256cmpy_3_dsp48_mult__parameterized5 |          0 |          0 |       0 |    0 |   55 |      0 |      0 |          1 |
+|                           mult                                     |                         tx_xfft_256dsp__parameterized5 |          0 |          0 |       0 |    0 |   55 |      0 |      0 |          1 |
+|                 pe_gen[3].natural_order_input.PE                   |                      tx_xfft_256r22_pe__parameterized2 |        316 |        252 |       0 |   64 |  554 |      0 |      0 |          0 |
+|                   hasbf2.FW_2.BF_2                                 |                   tx_xfft_256r22_bf_sp__parameterized3 |        167 |        154 |       0 |   13 |  308 |      0 |      0 |          0 |
+|                     (hasbf2.FW_2.BF_2)                             |                   tx_xfft_256r22_bf_sp__parameterized3 |          0 |          0 |       0 |    0 |   52 |      0 |      0 |          0 |
+|                   FW_1.BF_1                                        |                   tx_xfft_256r22_bf_sp__parameterized2 |        144 |         96 |       0 |   48 |  240 |      0 |      0 |          0 |
++--------------------------------------------------------------------+--------------------------------------------------------+------------+------------+---------+------+------+--------+--------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+

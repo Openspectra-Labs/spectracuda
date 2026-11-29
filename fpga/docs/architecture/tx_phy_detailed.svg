@@ -1,0 +1,203 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1900" height="1740" viewBox="0 0 1900 1740"><title>Spectracuda TX — inline algorithms, actual module hierarchy</title><desc>Source-traceable custom PHY block design. Dashed control, solid data, dotted clock/reset. Current working-tree hierarchy; no integrated board top.</desc><defs><marker id="data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#284a6b"/></marker><marker id="ctrl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#b37228"/></marker><marker id="clock" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#727b86"/></marker></defs><rect width="100%" height="100%" fill="#f6f8fb"/>
+<text x="35" y="39" font-family="DejaVu Sans,Arial,sans-serif" font-size="27" font-weight="700" fill="#203548" text-anchor="start">Spectracuda TX — inline algorithms, actual module hierarchy</text>
+<text x="35" y="69" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" font-weight="400" fill="#203548" text-anchor="start">tx_top → bit_domain / crossing / freq_domain / time_domain / ifft / core • data flows right → left • custom T0/T1/T2</text>
+<rect x="30" y="105" width="1840" height="560" rx="10" fill="#ffffff" stroke="#c2cedc" stroke-width="2"/>
+<text x="48" y="134" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="700" fill="#203548" text-anchor="start">TX BIT — bit_domain : tx_bit_domain • clk_bit/br[1]</text>
+<text x="48" y="157" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">CRC/RS/header/conv/interleavers are inline RTL, not instantiated child modules. No puncturing. Two packet banks overlap capture/emission.</text>
+<g id="tin"><rect x="1670" y="220" width="190" height="132" rx="5" fill="#245788" stroke="#506880" stroke-width="1.4"/><path d="M1670,251 H1860" stroke="#879aab"/></g>
+<text x="1682" y="242" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff" text-anchor="start">T0 input</text>
+<text x="1682" y="273" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#ffffff" text-anchor="start">cfg len16/mod3</text>
+<text x="1682" y="293" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#ffffff" text-anchor="start">DMRS2/user48/fseq2</text>
+<text x="1682" y="313" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#ffffff" text-anchor="start">byte8 valid/ready/last</text>
+<rect x="1667" y="283.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<rect x="1857" y="283.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<g id="crc"><rect x="1300" y="220" width="265" height="132" rx="5" fill="#ddf2dc" stroke="#506880" stroke-width="1.4"/><path d="M1300,251 H1565" stroke="#879aab"/></g>
+<text x="1312" y="242" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" font-weight="700" fill="#203548" text-anchor="start">Inline CRC16 + RS encoder</text>
+<text x="1312" y="273" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">payload CRC +2 key bytes</text>
+<text x="1312" y="293" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">RS LFSR32 parity registers</text>
+<text x="1312" y="313" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">32-cycle parity insertion</text>
+<rect x="1297" y="283.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<rect x="1562" y="283.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<g id="packet"><rect x="930" y="220" width="270" height="132" rx="5" fill="#fff2bc" stroke="#506880" stroke-width="1.4"/><path d="M930,251 H1200" stroke="#879aab"/></g>
+<text x="942" y="242" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" font-weight="700" fill="#203548" text-anchor="start">packet memory</text>
+<text x="942" y="273" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">8×32768 = two16K banks</text>
+<text x="942" y="293" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">RS-coded captured frame</text>
+<text x="942" y="313" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">per-bank geometry/descriptors</text>
+<rect x="927" y="283.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<rect x="1197" y="283.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<g id="outer"><rect x="570" y="220" width="260" height="132" rx="5" fill="#ddf2dc" stroke="#506880" stroke-width="1.4"/><path d="M570,251 H830" stroke="#879aab"/></g>
+<text x="582" y="242" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" font-weight="700" fill="#203548" text-anchor="start">Inline byte interleaver</text>
+<text x="582" y="273" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">column-major packet read</text>
+<text x="582" y="293" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">skip virtual cells</text>
+<text x="582" y="313" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">prefetch next byte</text>
+<rect x="567" y="283.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<rect x="827" y="283.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<g id="conv"><rect x="215" y="220" width="260" height="132" rx="5" fill="#ddf2dc" stroke="#506880" stroke-width="1.4"/><path d="M215,251 H475" stroke="#879aab"/></g>
+<text x="227" y="242" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" font-weight="700" fill="#203548" text-anchor="start">Inline conv_v27 encoder</text>
+<text x="227" y="273" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">K7 / rate1/2 /171,133</text>
+<text x="227" y="293" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">6 zero tail + symbol pad</text>
+<text x="227" y="313" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">one trellis step/clk</text>
+<rect x="212" y="283.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<rect x="472" y="283.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<polyline points="1670,286.0 1565,286.0" fill="none" stroke="#284a6b" stroke-width="2" marker-end="url(#data)"/>
+<rect x="1582.5" y="262.0" width="70" height="20" rx="3" fill="#fff" opacity=".95"/>
+<text x="1617.5" y="277.0" font-family="DejaVu Sans,Arial,sans-serif" font-size="12" font-weight="400" fill="#284a6b" text-anchor="middle">payload8</text>
+<polyline points="1300,286.0 1200,286.0" fill="none" stroke="#284a6b" stroke-width="2" marker-end="url(#data)"/>
+<rect x="1190.5" y="262.0" width="119" height="20" rx="3" fill="#fff" opacity=".95"/>
+<text x="1250.0" y="277.0" font-family="DejaVu Sans,Arial,sans-serif" font-size="12" font-weight="400" fill="#284a6b" text-anchor="middle">RS-coded bytes8</text>
+<polyline points="930,286.0 830,286.0" fill="none" stroke="#284a6b" stroke-width="2" marker-end="url(#data)"/>
+<rect x="831.0" y="262.0" width="98" height="20" rx="3" fill="#fff" opacity=".95"/>
+<text x="880.0" y="277.0" font-family="DejaVu Sans,Arial,sans-serif" font-size="12" font-weight="400" fill="#284a6b" text-anchor="middle">coded bytes8</text>
+<polyline points="570,286.0 475,286.0" fill="none" stroke="#284a6b" stroke-width="2" marker-end="url(#data)"/>
+<rect x="456.0" y="262.0" width="133" height="20" rx="3" fill="#fff" opacity=".95"/>
+<text x="522.5" y="277.0" font-family="DejaVu Sans,Arial,sans-serif" font-size="12" font-weight="400" fill="#284a6b" text-anchor="middle">byte8 / MSB first</text>
+<g id="symbuf"><rect x="220" y="435" width="290" height="132" rx="5" fill="#fff2bc" stroke="#506880" stroke-width="1.4"/><path d="M220,466 H510" stroke="#879aab"/></g>
+<text x="232" y="457" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" font-weight="700" fill="#203548" text-anchor="start">bitbuf memory + inline IL2</text>
+<text x="232" y="488" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">2048×2; two symbol banks</text>
+<text x="232" y="508" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">per-symbol column-major bit read</text>
+<text x="232" y="528" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">T1 group bits[0] first</text>
+<rect x="217" y="498.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<rect x="507" y="498.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<polyline points="345.0,352 365.0,435" fill="none" stroke="#284a6b" stroke-width="2" marker-end="url(#data)"/>
+<rect x="295.5" y="369.5" width="119" height="20" rx="3" fill="#fff" opacity=".95"/>
+<text x="355.0" y="384.5" font-family="DejaVu Sans,Arial,sans-serif" font-size="12" font-weight="400" fill="#284a6b" text-anchor="middle">pairs2 / padded</text>
+<g id="headgen"><rect x="930" y="435" width="600" height="132" rx="5" fill="#ffe2bf" stroke="#506880" stroke-width="1.4"/><path d="M930,466 H1530" stroke="#879aab"/></g>
+<text x="942" y="457" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" font-weight="700" fill="#203548" text-anchor="start">Inline protected header + TRAIN/DMRS scheduler</text>
+<text x="942" y="488" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">112 info + CRC16 → conv_v27 + tail →268 bits</text>
+<text x="942" y="508" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">scramble mask +432 BPSK selection/filler slots</text>
+<text x="942" y="528" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">TRAIN/DMRS n=0 token; DATA n=2/4/6</text>
+<rect x="927" y="498.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<rect x="1527" y="498.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<polyline points="1765.0,352 1765,501 1530,501.0" fill="none" stroke="#b37228" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#ctrl)"/>
+<rect x="1539.5" y="476" width="161" height="20" rx="3" fill="#fff" opacity=".95"/>
+<text x="1620" y="491" font-family="DejaVu Sans,Arial,sans-serif" font-size="12" font-weight="400" fill="#b37228" text-anchor="middle">cfg fields / geometry</text>
+<polyline points="930,501.0 510,501.0" fill="none" stroke="#b37228" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#ctrl)"/>
+<rect x="562.5" y="476" width="315" height="20" rx="3" fill="#fff" opacity=".95"/>
+<text x="720" y="491" font-family="DejaVu Sans,Arial,sans-serif" font-size="12" font-weight="400" fill="#b37228" text-anchor="middle">inline output FSM selects token/header/data</text>
+<text x="60" y="630" font-family="DejaVu Sans,Arial,sans-serif" font-size="14" font-weight="400" fill="#203548" text-anchor="start">Actual order: payload → CRC → RS → byte interleave → conv → pad → inner bit interleave. Header coding follows full capture/geometry.</text>
+<rect x="30" y="705" width="1840" height="350" rx="10" fill="#ffffff" stroke="#c2cedc" stroke-width="2"/>
+<text x="48" y="734" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="700" fill="#203548" text-anchor="start">TX CDC + FD — crossing / freq_domain</text>
+<text x="48" y="757" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">crossing: clk_bit→clk_sample, common arst, local2-clock releases • FD: clk_sample/sr[1] • TRAIN/DMRS expand to full known grids</text>
+<g id="cross"><rect x="1550" y="830" width="280" height="132" rx="5" fill="#fff2bc" stroke="#506880" stroke-width="1.4"/><path d="M1550,861 H1830" stroke="#879aab"/></g>
+<text x="1562" y="852" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" font-weight="700" fill="#203548" text-anchor="start">crossing : tx_stream_cdc</text>
+<text x="1562" y="883" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">WIDTH32 / DEPTH32 LUTRAM</text>
+<text x="1562" y="903" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">registered read head</text>
+<text x="1562" y="923" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">Gray ptr2-flop sync</text>
+<rect x="1547" y="893.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<rect x="1827" y="893.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<g id="map"><rect x="1150" y="830" width="285" height="132" rx="5" fill="#eadffd" stroke="#506880" stroke-width="1.4"/><path d="M1150,861 H1435" stroke="#879aab"/></g>
+<text x="1162" y="852" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" font-weight="700" fill="#203548" text-anchor="start">Inline constellation mapper</text>
+<text x="1162" y="883" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">mapper256×32 ROM</text>
+<text x="1162" y="903" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">n1/2/4/6 → BPSK/QAM</text>
+<text x="1162" y="923" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">T1 bits6 → IQ16 Q14</text>
+<rect x="1147" y="893.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<rect x="1432" y="893.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<g id="mapped"><rect x="745" y="830" width="295" height="132" rx="5" fill="#fff2bc" stroke="#506880" stroke-width="1.4"/><path d="M745,861 H1040" stroke="#879aab"/></g>
+<text x="757" y="852" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" font-weight="700" fill="#203548" text-anchor="start">mapped symbol banks</text>
+<text x="757" y="883" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">512×32 = two256-bin banks</text>
+<text x="757" y="903" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">data_bin216×8 ROM</text>
+<text x="757" y="923" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">sc/meta/n validation</text>
+<rect x="742" y="893.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<rect x="1037" y="893.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<g id="gridtx"><rect x="350" y="830" width="285" height="132" rx="5" fill="#eadffd" stroke="#506880" stroke-width="1.4"/><path d="M350,861 H635" stroke="#879aab"/></g>
+<text x="362" y="852" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" font-weight="700" fill="#203548" text-anchor="start">Inline subcarrier grid output</text>
+<text x="362" y="883" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">kind256×2 / training256×32</text>
+<text x="362" y="903" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">8 pilots +1 /32 nulls</text>
+<text x="362" y="923" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">TRAIN / DMRS reuse training</text>
+<rect x="347" y="893.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<rect x="632" y="893.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<g id="t2"><rect x="65" y="830" width="190" height="132" rx="5" fill="#245788" stroke="#506880" stroke-width="1.4"/><path d="M65,861 H255" stroke="#879aab"/></g>
+<text x="77" y="852" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff" text-anchor="start">T2 output</text>
+<text x="77" y="883" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#ffffff" text-anchor="start">Q14 complex32</text>
+<text x="77" y="903" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#ffffff" text-anchor="start">bin8 + metadata</text>
+<text x="77" y="923" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#ffffff" text-anchor="start">valid/ready / bad</text>
+<rect x="62" y="893.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<rect x="252" y="893.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<polyline points="1550,896.0 1435,896.0" fill="none" stroke="#284a6b" stroke-width="2" marker-end="url(#data)"/>
+<rect x="1454.0" y="872.0" width="77" height="20" rx="3" fill="#fff" opacity=".95"/>
+<text x="1492.5" y="887.0" font-family="DejaVu Sans,Arial,sans-serif" font-size="12" font-weight="400" fill="#284a6b" text-anchor="middle">T1:32-bit</text>
+<polyline points="1150,896.0 1040,896.0" fill="none" stroke="#284a6b" stroke-width="2" marker-end="url(#data)"/>
+<rect x="1056.5" y="872.0" width="77" height="20" rx="3" fill="#fff" opacity=".95"/>
+<text x="1095.0" y="887.0" font-family="DejaVu Sans,Arial,sans-serif" font-size="12" font-weight="400" fill="#284a6b" text-anchor="middle">complex32</text>
+<polyline points="745,896.0 635,896.0" fill="none" stroke="#284a6b" stroke-width="2" marker-end="url(#data)"/>
+<rect x="651.5" y="872.0" width="77" height="20" rx="3" fill="#fff" opacity=".95"/>
+<text x="690.0" y="887.0" font-family="DejaVu Sans,Arial,sans-serif" font-size="12" font-weight="400" fill="#284a6b" text-anchor="middle">complex32</text>
+<polyline points="350,896.0 255,896.0" fill="none" stroke="#284a6b" stroke-width="2" marker-end="url(#data)"/>
+<rect x="281.5" y="872.0" width="42" height="20" rx="3" fill="#fff" opacity=".95"/>
+<text x="302.5" y="887.0" font-family="DejaVu Sans,Arial,sans-serif" font-size="12" font-weight="400" fill="#284a6b" text-anchor="middle">IQ32</text>
+<polyline points="365.0,567 365,688 1690,688 1690.0,830" fill="none" stroke="#284a6b" stroke-width="2" marker-end="url(#data)"/>
+<rect x="1105.5" y="665" width="189" height="20" rx="3" fill="#fff" opacity=".95"/>
+<text x="1200" y="680" font-family="DejaVu Sans,Arial,sans-serif" font-size="12" font-weight="400" fill="#284a6b" text-anchor="middle">T1 packed32 / valid-ready</text>
+<text x="650" y="1025" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">Pilot bins:1,33,65,97,159,191,223,255. T2 emits all256 bins in natural order; out_bad retained for whole symbol.</text>
+<rect x="30" y="1095" width="1840" height="485" rx="10" fill="#ffffff" stroke="#c2cedc" stroke-width="2"/>
+<text x="48" y="1124" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="700" fill="#203548" text-anchor="start">TX TD — time_domain : tx_time_domain • clk_sample/sr[1]</text>
+<text x="48" y="1147" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">Two frequency banks + THREE reserved time banks; demand serialization cannot backpressure RF. Bad symbols / underrun abort and drain frame.</text>
+<g id="fmem"><rect x="1550" y="1240" width="280" height="132" rx="5" fill="#fff2bc" stroke="#506880" stroke-width="1.4"/><path d="M1550,1271 H1830" stroke="#879aab"/></g>
+<text x="1562" y="1262" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" font-weight="700" fill="#203548" text-anchor="start">freqmem + inline scheduler</text>
+<text x="1562" y="1293" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">512×32 = two256-bin banks</text>
+<text x="1562" y="1313" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">check bin/meta / reserve time</text>
+<text x="1562" y="1333" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">registered vendor input</text>
+<rect x="1547" y="1303.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<rect x="1827" y="1303.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<g id="ifft"><rect x="1130" y="1240" width="315" height="132" rx="5" fill="#d9edff" stroke="#506880" stroke-width="1.4"/><path d="M1130,1271 H1445" stroke="#879aab"/></g>
+<text x="1142" y="1262" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" font-weight="700" fill="#203548" text-anchor="start">ifft : tx_ifft_engine</text>
+<text x="1142" y="1293" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">core : tx_xfft_256</text>
+<text x="1142" y="1313" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">256-point unscaled inverse</text>
+<text x="1142" y="1333" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">AXI input32 / output64</text>
+<rect x="1127" y="1303.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<rect x="1442" y="1303.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<g id="round"><rect x="745" y="1240" width="285" height="132" rx="5" fill="#d9edff" stroke="#506880" stroke-width="1.4"/><path d="M745,1271 H1030" stroke="#879aab"/></g>
+<text x="757" y="1262" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" font-weight="700" fill="#203548" text-anchor="start">Inline output register / scale</text>
+<text x="757" y="1293" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">significant25-bit per axis</text>
+<text x="757" y="1313" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">net divide128; ties away0</text>
+<text x="757" y="1333" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">saturate Q15 IQ16</text>
+<rect x="742" y="1303.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<rect x="1027" y="1303.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<g id="tmem"><rect x="360" y="1240" width="285" height="132" rx="5" fill="#fff2bc" stroke="#506880" stroke-width="1.4"/><path d="M360,1271 H645" stroke="#879aab"/></g>
+<text x="372" y="1262" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" font-weight="700" fill="#203548" text-anchor="start">timemem + inline serializer</text>
+<text x="372" y="1293" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">768×32 = three time banks</text>
+<text x="372" y="1313" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">CP:224..255 then0..255</text>
+<text x="372" y="1333" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">preamble256×32 ROM</text>
+<rect x="357" y="1303.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<rect x="642" y="1303.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<g id="rf"><rect x="60" y="1240" width="205" height="132" rx="5" fill="#245788" stroke="#506880" stroke-width="1.4"/><path d="M60,1271 H265" stroke="#879aab"/></g>
+<text x="72" y="1262" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" font-weight="700" fill="#ffffff" text-anchor="start">RF0 IQ output</text>
+<text x="72" y="1293" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#ffffff" text-anchor="start">sample_ce demand</text>
+<text x="72" y="1313" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#ffffff" text-anchor="start">IQ16 Q15 / valid</text>
+<text x="72" y="1333" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#ffffff" text-anchor="start">active/start/end/fseq</text>
+<rect x="57" y="1303.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<rect x="262" y="1303.0" width="6" height="6" fill="#fff" stroke="#506880"/>
+<polyline points="1550,1306.0 1445,1306.0" fill="none" stroke="#284a6b" stroke-width="2" marker-end="url(#data)"/>
+<rect x="1445.0" y="1282.0" width="105" height="20" rx="3" fill="#fff" opacity=".95"/>
+<text x="1497.5" y="1297.0" font-family="DejaVu Sans,Arial,sans-serif" font-size="12" font-weight="400" fill="#284a6b" text-anchor="middle">Q14 complex32</text>
+<polyline points="1130,1306.0 1030,1306.0" fill="none" stroke="#284a6b" stroke-width="2" marker-end="url(#data)"/>
+<rect x="1038.0" y="1282.0" width="84" height="20" rx="3" fill="#fff" opacity=".95"/>
+<text x="1080.0" y="1297.0" font-family="DejaVu Sans,Arial,sans-serif" font-size="12" font-weight="400" fill="#284a6b" text-anchor="middle">signed25×2</text>
+<polyline points="745,1306.0 645,1306.0" fill="none" stroke="#284a6b" stroke-width="2" marker-end="url(#data)"/>
+<rect x="674.0" y="1282.0" width="42" height="20" rx="3" fill="#fff" opacity=".95"/>
+<text x="695.0" y="1297.0" font-family="DejaVu Sans,Arial,sans-serif" font-size="12" font-weight="400" fill="#284a6b" text-anchor="middle">IQ32</text>
+<polyline points="360,1306.0 265,1306.0" fill="none" stroke="#284a6b" stroke-width="2" marker-end="url(#data)"/>
+<rect x="291.5" y="1282.0" width="42" height="20" rx="3" fill="#fff" opacity=".95"/>
+<text x="312.5" y="1297.0" font-family="DejaVu Sans,Arial,sans-serif" font-size="12" font-weight="400" fill="#284a6b" text-anchor="middle">IQ32</text>
+<polyline points="160.0,962 160,1082 1690,1082 1690.0,1240" fill="none" stroke="#284a6b" stroke-width="2" marker-end="url(#data)"/>
+<rect x="977.5" y="1059" width="245" height="20" rx="3" fill="#fff" opacity=".95"/>
+<text x="1100" y="1074" font-family="DejaVu Sans,Arial,sans-serif" font-size="12" font-weight="400" fill="#284a6b" text-anchor="middle">T2 complex32 + bin/type/frame/bad</text>
+<text x="75" y="1460" font-family="DejaVu Sans,Arial,sans-serif" font-size="14" font-weight="400" fill="#203548" text-anchor="start">Launch requires first2 time banks ready. Each frame: preamble256 (no CP), training288, header2×288, data/DMRS slots288.</text>
+<text x="75" y="1490" font-family="DejaVu Sans,Arial,sans-serif" font-size="14" font-weight="400" fill="#203548" text-anchor="start">sample_ce sets out_valid even for idle zeros; abort emits zero/end/active0, increments abort_count16, drains remaining frame.</text>
+<text x="75" y="1520" font-family="DejaVu Sans,Arial,sans-serif" font-size="14" font-weight="400" fill="#203548" text-anchor="start">Reset: tx_top br/sr2-flop releases; crossing has own2-flop releases. Status clocks differ; no host status CDC or AD9361 transport.</text>
+<rect x="40" y="1607" width="18" height="18" fill="#d9edff" stroke="#506880"/>
+<text x="65" y="1621" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">TD</text>
+<rect x="126" y="1607" width="18" height="18" fill="#eadffd" stroke="#506880"/>
+<text x="151" y="1621" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">FD</text>
+<rect x="212" y="1607" width="18" height="18" fill="#ddf2dc" stroke="#506880"/>
+<text x="237" y="1621" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">BIT / FEC</text>
+<rect x="354" y="1607" width="18" height="18" fill="#fff2bc" stroke="#506880"/>
+<text x="379" y="1621" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">FIFO / memory</text>
+<rect x="528" y="1607" width="18" height="18" fill="#ffe2bf" stroke="#506880"/>
+<text x="553" y="1621" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">Control / status</text>
+<rect x="726" y="1607" width="18" height="18" fill="#e2e6eb" stroke="#506880"/>
+<text x="751" y="1621" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">Clock / reset</text>
+<rect x="900" y="1607" width="18" height="18" fill="#245788" stroke="#506880"/>
+<text x="925" y="1621" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">External RTL boundary</text>
+<text x="40" y="1651" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" font-weight="400" fill="#203548" text-anchor="start">Solid arrows: data   |   dashed: control / flow control   |   dotted: clock/reset   |   inline = implemented logic, not another module</text>
+</svg>

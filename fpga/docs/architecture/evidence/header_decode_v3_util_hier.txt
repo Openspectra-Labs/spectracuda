@@ -1,0 +1,28 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.2 (lin64) Build 6299465 Fri Nov 14 12:34:56 MST 2025
+| Date         : Sat Oct 10 06:03:20 2026
+| Host         : BEN-BLR-COM-298 running 64-bit Ubuntu 24.04 LTS
+| Command      : report_utilization -hierarchical -file /home/abhi/work/spectracuda-fpga/fpga/build/header_decode_v3_util_hier.txt
+| Design       : header_decode_v3
+| Device       : xc7a50tcsg325-1
+| Speed File   : -1
+| Design State : Synthesized
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++------------------+--------+------------+------------+---------+------+------+--------+--------+------------+
+|     Instance     | Module | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | DSP Blocks |
++------------------+--------+------------+------------+---------+------+------+--------+--------+------------+
+| header_decode_v3 |  (top) |       2116 |       2116 |       0 |    0 | 1771 |      0 |      1 |          0 |
++------------------+--------+------------+------------+---------+------+------+--------+--------+------------+
+
+
