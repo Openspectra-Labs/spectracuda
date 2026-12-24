@@ -39,6 +39,12 @@ from ad9361_spi import AD9361SPIMaster
 VIVADO = "/home/abhi/work/xilinx/2025.2/Vivado/bin/vivado"
 
 
+def rx_packet_irq(writer):
+    """One pulse per RX packet. LitePCIe's own writer.irq only fires when a
+    descriptor is filled completely, not when a packet ends early."""
+    return writer.table.source.valid & writer.table.source.ready
+
+
 class CRG(LiteXModule):
     def __init__(self, platform, speed):
         self.rst      = Signal()
@@ -135,7 +141,8 @@ class SpectraModem(SoCCore):
         # available at speed grade -1.
         self.pcie_phy = S7PCIEPHY(platform, platform.request("pcie_x1"), data_width=64,
             bar0_size=0x20000, mmcm_speedgrade=-speed)
-        self.pcie_phy.update_config({"Link_Speed": "2.5_GT/s", "Trgt_Link_Speed": "4'h1"})
+        self.pcie_phy.update_config({"Link_Speed": "2.5_GT/s", "Trgt_Link_Speed": "4'h1",
+            "Device_ID": "7053"})       # our own: the IQ streamer's driver must not take this board
         self.pcie_endpoint = LitePCIeEndpoint(self.pcie_phy, max_pending_requests=2)
         self.pcie_wishbone = LitePCIeWishboneMaster(self.pcie_endpoint)
         self.bus.add_master(name="pcie", master=self.pcie_wishbone.wishbone)
@@ -147,7 +154,7 @@ class SpectraModem(SoCCore):
         self.comb += [
             self.pcie_msi.source.connect(self.pcie_phy.msi),
             self.pcie_msi.irqs[0].eq(self.pcie_dma0.reader.irq),
-            self.pcie_msi.irqs[1].eq(self.pcie_dma0.writer.irq),
+            self.pcie_msi.irqs[1].eq(rx_packet_irq(self.pcie_dma0.writer)),
         ]
         self.add_constant("PCIE_DMA0_READER_INTERRUPT", 0)
         self.add_constant("PCIE_DMA0_WRITER_INTERRUPT", 1)
