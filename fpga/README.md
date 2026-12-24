@@ -18,7 +18,7 @@ the FPGA, the lower MAC runs on a RISC-V MCU in the FPGA, TDD 8 / 2 ms.
 | `rtl/tx/` | Transmitter: `tx_top` = bit domain (header, interleaver, conv code) -> frequency domain (mapper, grid) -> time domain (IFFT, CP, preamble) |
 | `rtl/radio/`, `rtl/host/`, `rtl/top/` | AD9361 LVDS interface; host packets <-> modem; `modem_top`, `modem_radio_top`, `modem_host_top` |
 | `soc/` | LiteX script for the whole FPGA: PCIe + modem + AD9361 (`spectra_modem.py`) |
-| `driver/` | Linux PCIe driver (`/dev/spectra_modem0`, one packet per read / write) and `modem_test` |
+| `driver/` | Linux PCIe driver (`/dev/spectra_modem0`, one packet per read / write), `modem_radio` (AD9361 setup) and `modem_test` |
 | `rtl/common/` | Shared: Viterbi decoders (hard, overlapped, soft), CDC FIFOs, sync FIFO |
 | `rtl/vendor/` | Small helper blocks taken from OpenOFDM |
 | `rtl/generated/` | Tables and constants generated from Python (`gen/`); `generated/tx/` for TX |
@@ -53,8 +53,8 @@ fpga/sim/setup_ref.sh                          # once: pinned Python reference
 .venv/bin/python fpga/sim/run_frame.py --bits 2000 --modem qam64   # one frame, RX vs Python
 fpga/sim/top/run_modem_host.sh                 # host packets -> modem -> AD9361 pins -> back
 ~/litex-venv/bin/python3 fpga/soc/spectra_modem.py --speed 2 --build   # whole FPGA, no bitstream (~25 min)
-make -C fpga/driver                            # kernel module + modem_test
-make -C fpga/driver test                       # driver logic against a model of the FPGA
+make -C fpga/driver                            # kernel module, modem_radio, modem_test
+make -C fpga/driver test                       # driver and modem_radio against software models
 fpga/sim/rate_matrix.sh                        # RX regression across sample rates
 .venv/bin/python fpga/sim/run_fd_stage.py      # FD stage suite
 .venv/bin/python fpga/sim/run_bd_stage.py      # BD stage suite
