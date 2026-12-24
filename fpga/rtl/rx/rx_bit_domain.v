@@ -86,6 +86,7 @@ module rx_bit_domain #(
     input  wire [47:0]              dsc_user,
     // header fields for the host (hdr_valid: the last header decoded ok)
     output reg                      hdr_valid,
+    output reg                      hdr_new,         // pulse: hdr_* are a new good header
     output reg  [1:0]               hdr_dmrs,
     output reg  [15:0]              hdr_payload_len_bits,
     output reg  [7:0]               hdr_mod_scheme,
@@ -141,12 +142,13 @@ module rx_bit_domain #(
 
     always @(posedge clk) begin
         if (rst) begin
-            gst <= G_IDLE; geo_push <= 1'b0; hdr_valid <= 1'b0;
+            gst <= G_IDLE; geo_push <= 1'b0; hdr_valid <= 1'b0; hdr_new <= 1'b0;
             hdr_payload_len_bits <= 16'd0; hdr_mod_scheme <= 8'd0;
             hdr_fec0 <= 5'd0; hdr_fec1 <= 5'd0; hdr_crc <= 3'd0;
             hdr_dmrs <= 2'd0; hdr_c2_len_bytes <= 16'd0; hdr_user <= 48'd0;
         end else begin
             geo_push <= 1'b0;
+            hdr_new  <= gst == G_IDLE && dsc_valid && dsc_ok;
             case (gst)
             G_IDLE: if (dsc_valid) begin
                 // host view of the header, valid or not

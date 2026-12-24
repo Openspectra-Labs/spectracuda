@@ -69,7 +69,7 @@ module modem_top_tb;
     .tx_cfg_valid(cv),.tx_cfg_ready(cr),.tx_cfg_len_bits(len),.tx_cfg_mod(m),.tx_cfg_dmrs(d),
     .tx_cfg_user(USER),.tx_cfg_fseq(fq),.tx_byte_valid(bv),.tx_byte_ready(br),.tx_byte(b),.tx_byte_last(bl),
     .tx_bit_done(bdone),
-    .rx_hdr_valid(hv),.rx_hdr_len_bits(hl),.rx_hdr_mod(hm),.rx_hdr_fec0(f0),.rx_hdr_fec1(f1),.rx_hdr_crc(hc),
+    .rx_hdr_new(), .rx_hdr_valid(hv),.rx_hdr_len_bits(hl),.rx_hdr_mod(hm),.rx_hdr_fec0(f0),.rx_hdr_fec1(f1),.rx_hdr_crc(hc),
     .rx_hdr_dmrs(hdm),.rx_hdr_c2_len(c2),.rx_hdr_user(hu),.rx_byte(ob),.rx_byte_valid(ov),.rx_byte_last(ol),
     .rx_status(ost),.rx_crc_ok(crc),.rx_rs_ok(rs),.rx_frame_done(fd),
     .st_tx_bit_error(e_tx[0]),.st_tx_freq_error(e_tx[1]),.st_tx_sequence_error(e_tx[2]),.st_tx_underrun(e_tx[3]),

@@ -47,6 +47,7 @@ module modem_top (
 
     // ---- RX -> host (clk_bit) ----
     output wire               rx_hdr_valid,
+    output wire               rx_hdr_new,      // pulse per good header
     output wire [15:0]        rx_hdr_len_bits,
     output wire [7:0]         rx_hdr_mod,
     output wire [4:0]         rx_hdr_fec0,
@@ -104,7 +105,7 @@ module modem_top (
     rx_top u_rx (
         .clk(clk), .rst(rx_rst), .clk_bd(clk_bit),
         .in_i(rx_i), .in_q(rx_q), .in_valid(rx_valid),
-        .hdr_valid(rx_hdr_valid), .payload_len_bits(rx_hdr_len_bits),
+        .hdr_valid(rx_hdr_valid), .hdr_new(rx_hdr_new), .payload_len_bits(rx_hdr_len_bits),
         .mod_scheme(rx_hdr_mod), .fec0_code(rx_hdr_fec0), .fec1_code(rx_hdr_fec1),
         .crc_code(rx_hdr_crc), .dmrs_code(rx_hdr_dmrs),
         .c2_len_bytes(rx_hdr_c2_len), .user_data(rx_hdr_user),

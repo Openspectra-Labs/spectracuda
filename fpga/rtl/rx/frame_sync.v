@@ -238,6 +238,7 @@ module frame_sync #(
     // argmax(|P|) pick the same candidate there -- VALIDATED against
     // Python's start_index on the real frames rather than assumed. It
     // removes the last two multiplies.
+    reg signed [ACC_W+1:0] best_mag;
     wire better = mag_q > best_mag;
 
     // ---- PEAK SEARCH: runs all the time, also during a replay -----------
@@ -254,7 +255,6 @@ module frame_sync #(
     localparam [1:0] S_SEEK = 2'd0, S_WAIT_CFO = 2'd1, S_REPLAY = 2'd2, S_DRAIN = 2'd3;
     reg [1:0] state;
 
-    reg signed [ACC_W+1:0] best_mag;
     reg [BUF_W-1:0] best_idx;
     reg signed [ACC_W-1:0] best_pre, best_pim;
     reg             have_best, pend;

@@ -43,7 +43,7 @@ module rx_top_tb;
 
     rx_top dut (
         .clk(clk), .rst(rst), .clk_bd(clk_bd), .in_i(in_i), .in_q(in_q), .in_valid(in_valid),
-        .hdr_valid(hdr_valid), .payload_len_bits(payload_len_bits),
+        .hdr_new(), .hdr_valid(hdr_valid), .payload_len_bits(payload_len_bits),
         .mod_scheme(mod_scheme), .fec0_code(fec0_code), .fec1_code(fec1_code),
         .crc_code(crc_code), .dmrs_code(dmrs_code), .c2_len_bytes(c2_len_bytes),
         .user_data(user_data), .out_unit(out_unit),

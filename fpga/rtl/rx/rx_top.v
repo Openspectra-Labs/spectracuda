@@ -99,6 +99,7 @@ module rx_top #(
 
     // Decoded header, valid from hdr_valid until the next frame.
     output wire                       hdr_valid,
+    output wire                       hdr_new,       // pulse per good header
     output wire [15:0]                payload_len_bits,
     output wire [7:0]                 mod_scheme,
     output wire [4:0]                 fec0_code,
@@ -301,7 +302,7 @@ module rx_top #(
         .dsc_mod(bd_dsc[87:80]), .dsc_crc(bd_dsc[79:77]), .dsc_fec0(bd_dsc[76:72]),
         .dsc_fec1(bd_dsc[71:67]), .dsc_dmrs(bd_dsc[66:65]), .dsc_c2_len(bd_dsc[64:49]),
         .dsc_user(bd_dsc[48:1]),
-        .hdr_valid(hdr_valid), .hdr_dmrs(dmrs_code),
+        .hdr_valid(hdr_valid), .hdr_new(hdr_new), .hdr_dmrs(dmrs_code),
         .hdr_payload_len_bits(payload_len_bits), .hdr_mod_scheme(mod_scheme),
         .hdr_fec0(fec0_code), .hdr_fec1(fec1_code), .hdr_crc(crc_code),
         .hdr_c2_len_bytes(c2_len_bytes), .hdr_user(user_data),

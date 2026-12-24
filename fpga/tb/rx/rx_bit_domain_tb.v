@@ -73,7 +73,7 @@ module rx_bit_domain_tb;
         .dsc_valid(dsc_valid), .dsc_ready(dsc_ready), .dsc_fseq(d_fseq), .dsc_ok(d_ok),
         .dsc_len_bits(d_len), .dsc_mod(d_mod), .dsc_crc(d_crc), .dsc_fec0(d_f0),
         .dsc_fec1(d_f1), .dsc_dmrs(d_dmrs), .dsc_c2_len(d_c2), .dsc_user(d_user),
-        .hdr_valid(h_valid), .hdr_dmrs(h_dmrs),
+        .hdr_new(), .hdr_valid(h_valid), .hdr_dmrs(h_dmrs),
         .hdr_payload_len_bits(h_len), .hdr_mod_scheme(h_mod),
         .hdr_fec0(h_f0), .hdr_fec1(h_f1), .hdr_crc(h_crc), .hdr_c2_len_bytes(), .hdr_user(),
         .out_valid(out_valid), .out_byte(out_byte), .out_last(out_last),

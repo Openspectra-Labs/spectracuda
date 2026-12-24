@@ -1,8 +1,9 @@
 # Applied after synthesis. Gray pointers of all async FIFOs: the bits of
 # one pointer must arrive within one source period of each other.
 # "names" fails loudly rather than silently matching nothing.
+# The optional prefix lets the LiteX design (soc/modem_timing.tcl) use it too.
 proc names {re} {
-    set c [get_cells -hier -regexp -filter {IS_SEQUENTIAL} $re]
+    set c [get_cells -hier -regexp -filter {IS_SEQUENTIAL} "(.*/)?$re"]
     if {![llength $c]} { error "modem_radio_top_cdc_post_synth.xdc: no cells match $re" }
     return $c
 }
