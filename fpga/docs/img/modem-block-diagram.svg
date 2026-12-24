@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1640 930" width="1640" height="930" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="Spectra OFDM modem FPGA block diagram">
+<rect width="1640" height="930" fill="#ffffff"/><defs>
+<marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1565c0"/></marker>
+<marker id="t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d9480f"/></marker>
+<marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5f6b7a"/></marker>
+</defs>
+<text x="30" y="38" font-size="22" font-weight="600" fill="#1c2430" text-anchor="start">Spectra OFDM modem: FPGA block diagram</text>
+<path d="M960 33 L992 33" fill="none" stroke="#d9480f" stroke-width="2.5" marker-end="url(#t)"/>
+<text x="1000" y="38" font-size="13" font-weight="400" fill="#1c2430" text-anchor="start">Transmit</text>
+<path d="M1090 33 L1122 33" fill="none" stroke="#1565c0" stroke-width="2.5" marker-end="url(#r)"/>
+<text x="1130" y="38" font-size="13" font-weight="400" fill="#1c2430" text-anchor="start">Receive</text>
+<path d="M1215 33 L1247 33" fill="none" stroke="#5f6b7a" stroke-width="2.5" marker-end="url(#c)"/>
+<text x="1255" y="38" font-size="13" font-weight="400" fill="#1c2430" text-anchor="start">Control</text>
+<rect x="190" y="62" width="1240" height="800" rx="6" fill="#fafbfc" stroke="#333a44" stroke-width="2"/>
+<text x="206" y="86" font-size="15" font-weight="600" fill="#1c2430" text-anchor="start">Artix-7 50T FPGA</text>
+<rect x="30" y="110" width="130" height="730" rx="6" fill="#ffffff" stroke="#333a44" stroke-width="2"/>
+<text x="95.0" y="428.5" font-size="14" font-weight="600" fill="#1c2430" text-anchor="middle">PC or CM4</text>
+<text x="95.0" y="445.5" font-size="12" font-weight="400" fill="#47515e" text-anchor="middle"></text>
+<text x="95.0" y="462.5" font-size="12" font-weight="400" fill="#47515e" text-anchor="middle">PCIe driver</text>
+<text x="95.0" y="479.5" font-size="12" font-weight="400" fill="#47515e" text-anchor="middle">modem_radio</text>
+<text x="95.0" y="496.5" font-size="12" font-weight="400" fill="#47515e" text-anchor="middle"></text>
+<text x="95.0" y="513.5" font-size="12" font-weight="400" fill="#47515e" text-anchor="middle">MAC, hopping</text>
+<text x="95.0" y="530.5" font-size="12" font-weight="400" fill="#47515e" text-anchor="middle">(not written yet)</text>
+<rect x="1480" y="110" width="130" height="730" rx="6" fill="#ffffff" stroke="#333a44" stroke-width="2"/>
+<text x="1545.0" y="445.5" font-size="14" font-weight="600" fill="#1c2430" text-anchor="middle">AD9361</text>
+<text x="1545.0" y="462.5" font-size="12" font-weight="400" fill="#47515e" text-anchor="middle"></text>
+<text x="1545.0" y="479.5" font-size="12" font-weight="400" fill="#47515e" text-anchor="middle">1 TX + 1 RX used</text>
+<text x="1545.0" y="496.5" font-size="12" font-weight="400" fill="#47515e" text-anchor="middle">70 MHz to 6 GHz</text>
+<text x="1545.0" y="513.5" font-size="12" font-weight="400" fill="#47515e" text-anchor="middle">up to 40 MSPS</text>
+<rect x="210" y="110" width="130" height="730" rx="6" fill="#e8f1fb" stroke="#7da7d9" stroke-width="1.5"/>
+<text x="275.0" y="445.5" font-size="14" font-weight="600" fill="#1c2430" text-anchor="middle">PCIe + DMA</text>
+<text x="275.0" y="462.5" font-size="12" font-weight="400" fill="#47515e" text-anchor="middle">LitePCIe</text>
+<text x="275.0" y="479.5" font-size="12" font-weight="400" fill="#47515e" text-anchor="middle">Gen1 x1</text>
+<text x="275.0" y="496.5" font-size="12" font-weight="400" fill="#47515e" text-anchor="middle">one descriptor</text>
+<text x="275.0" y="513.5" font-size="12" font-weight="400" fill="#47515e" text-anchor="middle">per packet</text>
+<rect x="545" y="98" width="702" height="660" rx="8" fill="none" stroke="#8a94a3" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="896" y="120" font-size="15" font-weight="600" fill="#1c2430" text-anchor="middle">OFDM modem</text>
+<rect x="565" y="134" width="190" height="296" rx="8" fill="#e8f1fb" stroke="#7da7d9" stroke-width="1.5"/>
+<text x="660.0" y="154" font-size="13" font-weight="600" fill="#47515e" text-anchor="middle">Bits</text>
+<rect x="805" y="134" width="190" height="296" rx="8" fill="#e3f5ea" stroke="#6fbf8b" stroke-width="1.5"/>
+<text x="900.0" y="154" font-size="13" font-weight="600" fill="#47515e" text-anchor="middle">Frequency</text>
+<rect x="1045" y="134" width="182" height="296" rx="8" fill="#e3f5ea" stroke="#6fbf8b" stroke-width="1.5"/>
+<text x="1136.0" y="154" font-size="13" font-weight="600" fill="#47515e" text-anchor="middle">Time</text>
+<rect x="565" y="448" width="190" height="296" rx="8" fill="#e8f1fb" stroke="#7da7d9" stroke-width="1.5"/>
+<text x="660.0" y="468" font-size="13" font-weight="600" fill="#47515e" text-anchor="middle">Bits</text>
+<rect x="805" y="448" width="190" height="296" rx="8" fill="#e3f5ea" stroke="#6fbf8b" stroke-width="1.5"/>
+<text x="900.0" y="468" font-size="13" font-weight="600" fill="#47515e" text-anchor="middle">Frequency</text>
+<rect x="1045" y="448" width="182" height="296" rx="8" fill="#e3f5ea" stroke="#6fbf8b" stroke-width="1.5"/>
+<text x="1136.0" y="468" font-size="13" font-weight="600" fill="#47515e" text-anchor="middle">Time</text>
+<rect x="577" y="164" width="166" height="38" rx="6" fill="#ffffff" stroke="#333a44" stroke-width="1.5"/>
+<text x="660.0" y="187.5" font-size="13" font-weight="600" fill="#1c2430" text-anchor="middle">CRC-16</text>
+<rect x="577" y="216" width="166" height="38" rx="6" fill="#ffffff" stroke="#333a44" stroke-width="1.5"/>
+<text x="660.0" y="239.5" font-size="13" font-weight="600" fill="#1c2430" text-anchor="middle">RS(255,223) encoder</text>
+<path d="M660.0 202 L660.0 216" fill="none" stroke="#d9480f" stroke-width="2.5" marker-end="url(#t)"/>
+<rect x="577" y="268" width="166" height="38" rx="6" fill="#ffffff" stroke="#333a44" stroke-width="1.5"/>
+<text x="660.0" y="291.5" font-size="13" font-weight="600" fill="#1c2430" text-anchor="middle">Byte interleaver</text>
+<path d="M660.0 254 L660.0 268" fill="none" stroke="#d9480f" stroke-width="2.5" marker-end="url(#t)"/>
+<rect x="577" y="320" width="166" height="38" rx="6" fill="#ffffff" stroke="#333a44" stroke-width="1.5"/>
+<text x="660.0" y="343.5" font-size="13" font-weight="600" fill="#1c2430" text-anchor="middle">Convolutional coder</text>
+<path d="M660.0 306 L660.0 320" fill="none" stroke="#d9480f" stroke-width="2.5" marker-end="url(#t)"/>
+<rect x="577" y="372" width="166" height="38" rx="6" fill="#ffffff" stroke="#333a44" stroke-width="1.5"/>
+<text x="660.0" y="395.5" font-size="13" font-weight="600" fill="#1c2430" text-anchor="middle">Symbol interleaver</text>
+<path d="M660.0 358 L660.0 372" fill="none" stroke="#d9480f" stroke-width="2.5" marker-end="url(#t)"/>
+<rect x="817" y="164" width="166" height="38" rx="6" fill="#ffffff" stroke="#333a44" stroke-width="1.5"/>
+<text x="900.0" y="187.5" font-size="13" font-weight="600" fill="#1c2430" text-anchor="middle">QPSK / 16 / 64-QAM</text>
+<rect x="817" y="216" width="166" height="38" rx="6" fill="#ffffff" stroke="#333a44" stroke-width="1.5"/>
+<text x="900.0" y="239.5" font-size="13" font-weight="600" fill="#1c2430" text-anchor="middle">Pilots and training</text>
+<path d="M900.0 202 L900.0 216" fill="none" stroke="#d9480f" stroke-width="2.5" marker-end="url(#t)"/>
+<rect x="1057" y="164" width="158" height="38" rx="6" fill="#ffffff" stroke="#333a44" stroke-width="1.5"/>
+<text x="1136.0" y="187.5" font-size="13" font-weight="600" fill="#1c2430" text-anchor="middle">IFFT 256</text>
+<rect x="1057" y="216" width="158" height="38" rx="6" fill="#ffffff" stroke="#333a44" stroke-width="1.5"/>
+<text x="1136.0" y="239.5" font-size="13" font-weight="600" fill="#1c2430" text-anchor="middle">Preamble, prefix</text>
+<path d="M1136.0 202 L1136.0 216" fill="none" stroke="#d9480f" stroke-width="2.5" marker-end="url(#t)"/>
+<rect x="1057" y="478" width="158" height="38" rx="6" fill="#ffffff" stroke="#333a44" stroke-width="1.5"/>
+<text x="1136.0" y="501.5" font-size="13" font-weight="600" fill="#1c2430" text-anchor="middle">Frame detection</text>
+<rect x="1057" y="530" width="158" height="38" rx="6" fill="#ffffff" stroke="#333a44" stroke-width="1.5"/>
+<text x="1136.0" y="553.5" font-size="13" font-weight="600" fill="#1c2430" text-anchor="middle">Frequency offset</text>
+<path d="M1136.0 516 L1136.0 530" fill="none" stroke="#1565c0" stroke-width="2.5" marker-end="url(#r)"/>
+<rect x="1057" y="582" width="158" height="38" rx="6" fill="#ffffff" stroke="#333a44" stroke-width="1.5"/>
+<text x="1136.0" y="605.5" font-size="13" font-weight="600" fill="#1c2430" text-anchor="middle">Prefix removal, FFT</text>
+<path d="M1136.0 568 L1136.0 582" fill="none" stroke="#1565c0" stroke-width="2.5" marker-end="url(#r)"/>
+<rect x="817" y="478" width="166" height="38" rx="6" fill="#ffffff" stroke="#333a44" stroke-width="1.5"/>
+<text x="900.0" y="501.5" font-size="13" font-weight="600" fill="#1c2430" text-anchor="middle">Channel estimate</text>
+<rect x="817" y="530" width="166" height="38" rx="6" fill="#ffffff" stroke="#333a44" stroke-width="1.5"/>
+<text x="900.0" y="553.5" font-size="13" font-weight="600" fill="#1c2430" text-anchor="middle">MMSE equalizer</text>
+<path d="M900.0 516 L900.0 530" fill="none" stroke="#1565c0" stroke-width="2.5" marker-end="url(#r)"/>
+<rect x="817" y="582" width="166" height="38" rx="6" fill="#ffffff" stroke="#333a44" stroke-width="1.5"/>
+<text x="900.0" y="605.5" font-size="13" font-weight="600" fill="#1c2430" text-anchor="middle">Pilot phase tracking</text>
+<path d="M900.0 568 L900.0 582" fill="none" stroke="#1565c0" stroke-width="2.5" marker-end="url(#r)"/>
+<rect x="817" y="634" width="166" height="38" rx="6" fill="#ffffff" stroke="#333a44" stroke-width="1.5"/>
+<text x="900.0" y="657.5" font-size="13" font-weight="600" fill="#1c2430" text-anchor="middle">Soft demapper</text>
+<path d="M900.0 620 L900.0 634" fill="none" stroke="#1565c0" stroke-width="2.5" marker-end="url(#r)"/>
+<rect x="817" y="686" width="166" height="38" rx="6" fill="#ffffff" stroke="#333a44" stroke-width="1.5"/>
+<text x="900.0" y="701.0" font-size="13" font-weight="600" fill="#1c2430" text-anchor="middle">Header decoder</text>
+<text x="900.0" y="718.0" font-size="12" font-weight="400" fill="#47515e" text-anchor="middle">length, modulation</text>
+<rect x="577" y="478" width="166" height="38" rx="6" fill="#ffffff" stroke="#333a44" stroke-width="1.5"/>
+<text x="660.0" y="501.5" font-size="13" font-weight="600" fill="#1c2430" text-anchor="middle">Symbol deinterleaver</text>
+<rect x="577" y="530" width="166" height="38" rx="6" fill="#ffffff" stroke="#333a44" stroke-width="1.5"/>
+<text x="660.0" y="553.5" font-size="13" font-weight="600" fill="#1c2430" text-anchor="middle">Soft Viterbi</text>
+<path d="M660.0 516 L660.0 530" fill="none" stroke="#1565c0" stroke-width="2.5" marker-end="url(#r)"/>
+<rect x="577" y="582" width="166" height="38" rx="6" fill="#ffffff" stroke="#333a44" stroke-width="1.5"/>
+<text x="660.0" y="605.5" font-size="13" font-weight="600" fill="#1c2430" text-anchor="middle">Byte deinterleaver</text>
+<path d="M660.0 568 L660.0 582" fill="none" stroke="#1565c0" stroke-width="2.5" marker-end="url(#r)"/>
+<rect x="577" y="634" width="166" height="38" rx="6" fill="#ffffff" stroke="#333a44" stroke-width="1.5"/>
+<text x="660.0" y="657.5" font-size="13" font-weight="600" fill="#1c2430" text-anchor="middle">RS(255,223) decoder</text>
+<path d="M660.0 620 L660.0 634" fill="none" stroke="#1565c0" stroke-width="2.5" marker-end="url(#r)"/>
+<rect x="577" y="686" width="166" height="38" rx="6" fill="#ffffff" stroke="#333a44" stroke-width="1.5"/>
+<text x="660.0" y="709.5" font-size="13" font-weight="600" fill="#1c2430" text-anchor="middle">CRC check</text>
+<path d="M660.0 672 L660.0 686" fill="none" stroke="#1565c0" stroke-width="2.5" marker-end="url(#r)"/>
+<rect x="385" y="151.0" width="120" height="64" rx="6" fill="#e8f1fb" stroke="#7da7d9" stroke-width="1.5"/>
+<text x="445.0" y="179.0" font-size="14" font-weight="600" fill="#1c2430" text-anchor="middle">Packets in</text>
+<text x="445.0" y="196.0" font-size="12" font-weight="400" fill="#47515e" text-anchor="middle">host_tx</text>
+<rect x="385" y="663.0" width="120" height="84" rx="6" fill="#e8f1fb" stroke="#7da7d9" stroke-width="1.5"/>
+<text x="445.0" y="692.5" font-size="14" font-weight="600" fill="#1c2430" text-anchor="middle">Packets out</text>
+<text x="445.0" y="709.5" font-size="12" font-weight="400" fill="#47515e" text-anchor="middle">host_rx</text>
+<text x="445.0" y="726.5" font-size="12" font-weight="400" fill="#47515e" text-anchor="middle">16 KB buffer</text>
+<rect x="1285" y="110" width="125" height="648" rx="6" fill="#fff3dc" stroke="#dba94a" stroke-width="1.5"/>
+<text x="1347.5" y="413.0" font-size="14" font-weight="600" fill="#1c2430" text-anchor="middle">Radio port</text>
+<text x="1347.5" y="430.0" font-size="12" font-weight="400" fill="#47515e" text-anchor="middle">LVDS pins</text>
+<text x="1347.5" y="447.0" font-size="12" font-weight="400" fill="#47515e" text-anchor="middle">small RX and</text>
+<text x="1347.5" y="464.0" font-size="12" font-weight="400" fill="#47515e" text-anchor="middle">TX FIFOs</text>
+<path d="M160 183.0 L210 183.0" fill="none" stroke="#d9480f" stroke-width="2.5" marker-end="url(#t)"/>
+<path d="M340 183.0 L385 183.0" fill="none" stroke="#d9480f" stroke-width="2.5" marker-end="url(#t)"/>
+<path d="M505 183.0 L577 183.0" fill="none" stroke="#d9480f" stroke-width="2.5" marker-end="url(#t)"/>
+<path d="M743 391.0 L780 391.0 L780 183.0 L817 183.0" fill="none" stroke="#d9480f" stroke-width="2.5" marker-end="url(#t)"/>
+<path d="M983 235.0 L1020 235.0 L1020 183.0 L1057 183.0" fill="none" stroke="#d9480f" stroke-width="2.5" marker-end="url(#t)"/>
+<path d="M1215 235.0 L1285 235.0" fill="none" stroke="#d9480f" stroke-width="2.5" marker-end="url(#t)"/>
+<path d="M1410 235.0 L1480 235.0" fill="none" stroke="#d9480f" stroke-width="2.5" marker-end="url(#t)"/>
+<path d="M1480 497.0 L1410 497.0" fill="none" stroke="#1565c0" stroke-width="2.5" marker-end="url(#r)"/>
+<path d="M1285 497.0 L1215 497.0" fill="none" stroke="#1565c0" stroke-width="2.5" marker-end="url(#r)"/>
+<path d="M1057 601.0 L1020 601.0 L1020 497.0 L983 497.0" fill="none" stroke="#1565c0" stroke-width="2.5" marker-end="url(#r)"/>
+<path d="M817 653.0 L780 653.0 L780 497.0 L743 497.0" fill="none" stroke="#1565c0" stroke-width="2.5" marker-end="url(#r)"/>
+<path d="M983 549.0 L992 549.0 L992 705 L983 705" fill="none" stroke="#1565c0" stroke-width="2.5" marker-end="url(#r)"/>
+<path d="M817 705 L757 705" fill="none" stroke="#1565c0" stroke-width="2.5" marker-end="url(#r)"/>
+<path d="M577 705.0 L505 705.0" fill="none" stroke="#1565c0" stroke-width="2.5" marker-end="url(#r)"/>
+<path d="M385 705.0 L340 705.0" fill="none" stroke="#1565c0" stroke-width="2.5" marker-end="url(#r)"/>
+<path d="M210 705.0 L160 705.0" fill="none" stroke="#1565c0" stroke-width="2.5" marker-end="url(#r)"/>
+<rect x="385" y="786" width="250" height="54" rx="6" fill="#eef0f3" stroke="#9aa4b1" stroke-width="1.5"/>
+<text x="510.0" y="809.0" font-size="14" font-weight="600" fill="#1c2430" text-anchor="middle">Registers</text>
+<text x="510.0" y="826.0" font-size="12" font-weight="400" fill="#47515e" text-anchor="middle">reset, packet counters, error flags</text>
+<rect x="805" y="786" width="190" height="54" rx="6" fill="#eef0f3" stroke="#9aa4b1" stroke-width="1.5"/>
+<text x="900.0" y="809.0" font-size="14" font-weight="600" fill="#1c2430" text-anchor="middle">AD9361 SPI + pins</text>
+<text x="900.0" y="826.0" font-size="12" font-weight="400" fill="#47515e" text-anchor="middle">settings, reset</text>
+<path d="M160 813 L210 813" fill="none" stroke="#5f6b7a" stroke-width="2.5" marker-end="url(#c)" marker-start="url(#c)"/>
+<path d="M340 813 L385 813" fill="none" stroke="#5f6b7a" stroke-width="2.5" marker-end="url(#c)" marker-start="url(#c)"/>
+<path d="M600 786 L600 758" fill="none" stroke="#5f6b7a" stroke-width="2.5" marker-end="url(#c)" marker-start="url(#c)"/>
+<path d="M635 813 L805 813" fill="none" stroke="#5f6b7a" stroke-width="2.5" marker-end="url(#c)" marker-start="url(#c)"/>
+<path d="M995 813 L1480 813" fill="none" stroke="#5f6b7a" stroke-width="2.5" marker-end="url(#c)" marker-start="url(#c)"/>
+<rect x="206" y="884" width="20" height="16" rx="3" fill="#e8f1fb" stroke="#7da7d9" stroke-width="1.5"/>
+<text x="234" y="897" font-size="13" font-weight="400" fill="#1c2430" text-anchor="start">125 MHz clock</text>
+<rect x="356" y="884" width="20" height="16" rx="3" fill="#e3f5ea" stroke="#6fbf8b" stroke-width="1.5"/>
+<text x="384" y="897" font-size="13" font-weight="400" fill="#1c2430" text-anchor="start">100 MHz clock</text>
+<rect x="506" y="884" width="20" height="16" rx="3" fill="#fff3dc" stroke="#dba94a" stroke-width="1.5"/>
+<text x="534" y="897" font-size="13" font-weight="400" fill="#1c2430" text-anchor="start">AD9361 data clock and 100 MHz</text>
+<text x="770" y="897" font-size="13" font-weight="400" fill="#47515e" text-anchor="start">Both FPGA clocks come from the 40 MHz input. FIFOs join blocks on different clocks.</text>
+</svg>

@@ -2,13 +2,16 @@
 
 Hand-written Verilog RX and TX for the spectracuda waveform, target XC7A50T
 (Artix-7) on the Spectra M.2 SDR. The Python package (`spectracuda/`) is the
-golden model: every block is checked against it. v1 plan: RS / CRC move into
-the FPGA, the lower MAC runs on a RISC-V MCU in the FPGA, TDD 8 / 2 ms.
+golden model: every block is checked against it. The FPGA does the whole
+modem, RS and CRC included, and connects to the PC over PCIe. The MAC and
+frequency hopping run in software on the PC (not written yet).
 
 - **The big picture** (requirements, rates, partition, budgets, order of
   work): [docs/modem-system-design.md](docs/modem-system-design.md)
 - **Current state** and the comparison with OpenOFDM:
   [docs/2026-10-05-hdl-rx-tx-status.md](docs/2026-10-05-hdl-rx-tx-status.md)
+
+![FPGA block diagram](docs/img/modem-block-diagram.svg)
 
 ## Layout
 
