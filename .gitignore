@@ -53,3 +53,6 @@ venv/
 vivado*.jou
 vivado*.log
 xvlog.pb
+
+# vim swap files
+*.swp
