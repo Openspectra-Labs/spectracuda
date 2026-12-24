@@ -33,7 +33,8 @@ module frame_sync_tb;
         .p_re(p_re), .p_im(p_im), .r_sum(r_sum), .sc_valid(sc_v),
         .out_i(o_i), .out_q(o_q), .out_valid(o_v),
         .frame_start(f_start), .detected(det), .start_index(sidx),
-        .det_p_re(), .det_p_im(), .cfo_loaded(cfo_l));
+        .det_p_re(), .det_p_im(), .cfo_loaded(cfo_l),
+        .cfg_valid(1'b0), .cfg_err(1'b0), .cfg_body_syms(8'd0));
 
     always @(posedge clk) cfo_l <= det;
 

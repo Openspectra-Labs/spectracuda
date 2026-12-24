@@ -49,7 +49,8 @@ module frame_sync #(
     parameter integer SAMPLE_W = 16,
     parameter integer ACC_W    = 48,
     parameter integer BUF_W    = 12,   // ring buffer depth = 2**BUF_W samples
-    parameter integer FRAME_LEN = 1984,
+    parameter integer FRAME_LEN = 1984,  // longest frame, in samples
+    parameter integer HEAD_SLOTS = 3,    // training + header symbols before the body
     // Threshold as a ratio, default 0.3 = 3/10 (DEFAULT_SYNC_THRESHOLD).
     parameter integer THRESH_NUM = 3,
     parameter integer THRESH_DEN = 10,
@@ -93,8 +94,16 @@ module frame_sync #(
     // Pulse: this frame's CFO correction is loaded. Replay waits for it,
     // so the correction's phase origin is the frame's first sample at
     // any input rate.
-    input  wire                        cfo_loaded
+    input  wire                        cfo_loaded,
+
+    // This frame's header result (C1): body length in OFDM symbols (data +
+    // DMRS), or a bad header. The replay stops there. Tie to 0 to always
+    // replay FRAME_LEN samples.
+    input  wire                        cfg_valid,
+    input  wire                        cfg_err,
+    input  wire [7:0]                  cfg_body_syms
 );
+    localparam integer HEAD_LEN = `FFT_SIZE + HEAD_SLOTS * `SLOT_LEN;
     localparam integer LAG   = `SC_LAG;          // fft_size/2
     localparam integer DEPTH = 1 << BUF_W;
 
@@ -231,31 +240,104 @@ module frame_sync #(
     // removes the last two multiplies.
     wire better = mag_q > best_mag;
 
-    // ---- SEEKING / REPLAY ------------------------------------------------
-    localparam [1:0] S_SEEK = 2'd0, S_WAIT_CFO = 2'd1, S_REPLAY = 2'd2;
+    // ---- PEAK SEARCH: runs all the time, also during a replay -----------
+    // The next preamble can arrive before the current frame's replay is over
+    // (frames may follow each other with no gap), so the search never stops.
+    // A confirmed peak waits in `pend` until the replay side takes it; its
+    // samples are still in the ring.
+    //
+    // Same rule as Python's rx_streaming(), which cuts its buffer at the
+    // frame's end: once a frame's length is known, candidates before its end
+    // are ignored (`skip`). After a bad header there is no length, so
+    // whatever has been found since the detection counts: a false detection
+    // must not hide a real frame.
+    localparam [1:0] S_SEEK = 2'd0, S_WAIT_CFO = 2'd1, S_REPLAY = 2'd2, S_DRAIN = 2'd3;
     reg [1:0] state;
 
     reg signed [ACC_W+1:0] best_mag;
     reg [BUF_W-1:0] best_idx;
     reg signed [ACC_W-1:0] best_pre, best_pim;
-    reg             have_best;
-    reg [BUF_W-1:0] since_best;     // candidates seen since the current best
+    reg             have_best, pend;
+    reg [15:0]      since_best;     // candidates seen since the current best
+    reg [15:0]      pos;            // last candidate, relative to the frame start
+    reg             skip;
+    wire            take = (state == S_SEEK) && pend;
+
+    // frame length in samples, once this frame's header has been decoded
+    reg             len_seen, len_new;
+    reg [15:0]      flen;
+    // The next frame may be found a few samples early (start-index jitter):
+    // open the search half a lag before the end. A partial preamble cannot
+    // win there, see the trailing-edge guard above.
+    wire [15:0]     skip_end = flen - 16'(LAG/2);
+
+    always @(posedge clk) begin
+        if (rst) begin
+            best_mag   <= {(ACC_W+2){1'b0}};
+            best_idx   <= {BUF_W{1'b0}};
+            best_pre   <= {ACC_W{1'b0}};
+            best_pim   <= {ACC_W{1'b0}};
+            have_best  <= 1'b0;
+            pend       <= 1'b0;
+            since_best <= 16'd0;
+            pos        <= 16'd0;
+            skip       <= 1'b0;
+        end else begin
+            if (take)             pos <= since_best + 16'(mag_valid_q);
+            else if (mag_valid_q) pos <= pos + 1'b1;
+
+            if (len_new && pos < skip_end)    skip <= 1'b1;
+            else if (skip && pos >= skip_end) skip <= 1'b0;
+
+            if (take || skip) begin
+                have_best  <= 1'b0;
+                pend       <= 1'b0;
+                best_mag   <= {(ACC_W+2){1'b0}};
+                since_best <= 16'd0;
+            end else if (mag_valid_q) begin
+                if (!pend && over_thresh && (!have_best || better)) begin
+                    best_mag   <= mag_q;
+                    best_idx   <= cand_idx_q;
+                    best_pre   <= cand_pre_q;
+                    best_pim   <= cand_pim_q;
+                    have_best  <= 1'b1;
+                    since_best <= 16'd0;
+                end else if (have_best) begin
+                    since_best <= since_best + 1'b1;
+                    // Trailing-edge guard: L further candidates with
+                    // nothing better means the peak is real and whole.
+                    if (since_best == 16'(LAG-1)) pend <= 1'b1;
+                end
+            end
+        end
+    end
+
+    // ---- REPLAY ----------------------------------------------------------
     reg [BUF_W-1:0] rd;
     reg [15:0]      replay_cnt;
+    reg [8:0]       seg_left;       // samples left in this segment, minus 1
+    reg [7:0]       slot_no;        // 0 preamble, then OFDM symbols from 1
+    reg [4:0]       drain;
+
+    wire       in_body  = (slot_no > 8'(HEAD_SLOTS));
+    wire [7:0] body_no  = slot_no - 8'(HEAD_SLOTS);      // 1 = first body symbol
+    // Same decision, on the same symbol boundary, as the phase sequencer in
+    // rx_time_domain. If the length comes late it only stops a symbol later.
+    wire       body_end = in_body && (cfg_err || (cfg_valid && body_no >= cfg_body_syms));
 
     always @(posedge clk) begin
         if (rst) begin
             state       <= S_SEEK;
-            best_mag    <= {(ACC_W+2){1'b0}};
-            best_idx    <= {BUF_W{1'b0}};
-            best_pre    <= {ACC_W{1'b0}};
-            best_pim    <= {ACC_W{1'b0}};
             det_p_re    <= {ACC_W{1'b0}};
             det_p_im    <= {ACC_W{1'b0}};
-            have_best   <= 1'b0;
-            since_best  <= {BUF_W{1'b0}};
             rd          <= {BUF_W{1'b0}};
             replay_cnt  <= 16'd0;
+            seg_left    <= 9'd0;
+            slot_no     <= 8'd0;
+            drain       <= 5'd0;
+            len_seen    <= 1'b0;
+            len_new     <= 1'b0;
+            flen        <= 16'd0;
             out_valid   <= 1'b0;
             frame_start <= 1'b0;
             detected    <= 1'b0;
@@ -264,32 +346,28 @@ module frame_sync #(
             out_valid   <= 1'b0;
             frame_start <= 1'b0;
             detected    <= 1'b0;
+            len_new     <= 1'b0;
+
+            // The config inputs belong to this frame only from its body on
+            // (before that they can still show the previous frame).
+            if (state == S_REPLAY && in_body && cfg_valid && !len_seen) begin
+                len_seen <= 1'b1;
+                len_new  <= 1'b1;
+                flen     <= 16'(HEAD_LEN) + 16'(cfg_body_syms) * 16'(`SLOT_LEN);
+            end
 
             case (state)
-            S_SEEK: begin
-                if (mag_valid_q) begin
-                    if (over_thresh && (!have_best || better)) begin
-                        best_mag   <= mag_q;
-                        best_idx   <= cand_idx_q;
-                        best_pre   <= cand_pre_q;
-                        best_pim   <= cand_pim_q;
-                        have_best  <= 1'b1;
-                        since_best <= {BUF_W{1'b0}};
-                    end else if (have_best) begin
-                        since_best <= since_best + 1'b1;
-                        // Trailing-edge guard: L further candidates with
-                        // nothing better means the peak is real and whole.
-                        if (since_best == BUF_W'(LAG-1)) begin
-                            detected    <= 1'b1;
-                            start_index <= best_idx;
-                            det_p_re    <= best_pre;
-                            det_p_im    <= best_pim;
-                            rd          <= best_idx;
-                            replay_cnt  <= 16'd0;
-                            state       <= S_WAIT_CFO;
-                        end
-                    end
-                end
+            S_SEEK: if (pend) begin
+                detected    <= 1'b1;
+                start_index <= best_idx;
+                det_p_re    <= best_pre;
+                det_p_im    <= best_pim;
+                rd          <= best_idx;
+                replay_cnt  <= 16'd0;
+                seg_left    <= 9'(`FFT_SIZE - 1);
+                slot_no     <= 8'd0;
+                len_seen    <= 1'b0;
+                state       <= S_WAIT_CFO;
             end
 
             // Hold the replay until this frame's CFO correction is loaded,
@@ -309,16 +387,26 @@ module frame_sync #(
                 out_valid   <= 1'b1;
                 frame_start <= (replay_cnt == 16'd0);
                 rd          <= rd + 1'b1;
-                if (replay_cnt == 16'(FRAME_LEN-1)) begin
-                    have_best  <= 1'b0;
-                    best_mag   <= {(ACC_W+2){1'b0}};
-                    since_best <= {BUF_W{1'b0}};
-                    state      <= S_SEEK;
-                end else begin
-                    replay_cnt <= replay_cnt + 1'b1;
+                replay_cnt  <= replay_cnt + 1'b1;
+                if (seg_left == 9'd0) begin
+                    seg_left <= 9'(`SLOT_LEN - 1);
+                    slot_no  <= slot_no + 1'b1;
+                end else seg_left <= seg_left - 1'b1;
+                // The frame's real end; FRAME_LEN (the longest frame) is only
+                // the limit if no header result ever comes.
+                if ((seg_left == 9'd0 && body_end) ||
+                    replay_cnt == 16'(FRAME_LEN-1)) begin
+                    drain <= 5'd31;
+                    state <= S_DRAIN;
                 end
             end
-            default: state <= S_SEEK;
+
+            // Let the last samples leave cfo_correct (~18 clocks) before a
+            // waiting frame reloads the CFO and restarts the phase sequencer.
+            S_DRAIN: begin
+                drain <= drain - 1'b1;
+                if (drain == 5'd0) state <= S_SEEK;
+            end
             endcase
         end
     end

@@ -159,6 +159,9 @@ module viterbi_dec_soft #(
     reg         running;          // between start and the flush job
     reg         flushing;         // flush job issued, waiting for its bits
     reg [CW:0]  pending;          // steps not yet assigned to a job
+    // pending + 1 >= TB_TOTAL and pending + 2 >= TB_TOTAL, registered with it
+    reg         pend1, pend2;
+    wire [CW:0] pend_g = pending + 1'b1 - TB_GROUP;   // after a group job
 
     // job queue (1 entry) and the job being handed to an engine
     reg              q_v;
@@ -185,11 +188,11 @@ module viterbi_dec_soft #(
     wire   q_busy   = q_v || ((OPT != 0) && acs_go && trig_grp_c);
     wire   trig_grp_c;
     assign in_ready = running && !flushing && !lastseen &&
-                      !(q_busy && (pending + (OPT != 0 ? {{CW{1'b0}}, s_v} : 0) + 1'b1 >= TB_TOTAL));
+                      !(q_busy && ((OPT != 0 && s_v) ? pend2 : pend1));
     wire   acc      = in_valid && in_ready;
     assign acs_go   = (OPT != 0) ? s_v : acc;
     assign step_last = (OPT != 0) ? s_last : last;
-    assign trig_grp_c = !step_last && (pending + 1'b1 >= TB_TOTAL);
+    assign trig_grp_c = !step_last && pend1;
     wire   trig_grp = acs_go && trig_grp_c;
     wire   trig_fl  = acs_go && step_last;
 
@@ -275,9 +278,18 @@ module viterbi_dec_soft #(
     wire [5:0] q_start = q_flush ? 6'd0 : (q_st_v ? q_st : best);
     wire dispatch = q_ready && (e_st[disp] == E_IDLE);
 
+    // OPT=1: `start` comes through the caller's stall logic and would drive
+    // all 64 path metrics in one clock. The first step cannot execute before
+    // two clocks after it, so the metrics are loaded one clock later.
+    wire pm_init_c = start && !running && !flushing;
+    reg  pm_init_q;
+    always @(posedge clk) pm_init_q <= !rst && pm_init_c;
+    wire pm_init = (OPT != 0) ? pm_init_q : pm_init_c;
+
     integer e;
     always @(posedge clk) begin
         if (rst) begin
+            pend1 <= 1'b0; pend2 <= 1'b0;
             running <= 1'b0; flushing <= 1'b0; pending <= 0; wptr <= 0; lastseen <= 1'b0;
             q_v <= 1'b0; q_st_v <= 1'b0; fq_v <= 1'b0; disp <= 1'b0; serv <= 1'b0;
             s_n <= 0; s_fl <= 1'b0;
@@ -290,10 +302,12 @@ module viterbi_dec_soft #(
             frame_done <= 1'b0;
 
             // ---- start of a frame ----
-            if (start && !running && !flushing) begin
+            if (pm_init) begin
                 pm[0] <= {PM_W{1'b0}};
                 for (ib = 1; ib < NS; ib = ib + 1) pm[ib] <= X_INIT;
-                wptr <= 0; pending <= 0; running <= 1'b1; lastseen <= 1'b0;
+            end
+            if (pm_init_c) begin
+                wptr <= 0; pending <= 0; pend1 <= 1'b0; pend2 <= 1'b0; running <= 1'b1; lastseen <= 1'b0;
             end
 
             if (acc && last) lastseen <= 1'b1;
@@ -312,13 +326,15 @@ module viterbi_dec_soft #(
                     end else begin
                         fq_v <= 1'b1; fq_head <= wptr + 1'b1; fq_emit <= pending + 1'b1;
                     end
-                    pending <= 0; running <= 1'b0; flushing <= 1'b1;
+                    pending <= 0; pend1 <= 1'b0; pend2 <= 1'b0; running <= 1'b0; flushing <= 1'b1;
                 end else if (trig_grp) begin
                     q_v <= 1'b1; q_flush <= 1'b0; q_head <= wptr + 1'b1;
                     q_emit <= TB_GROUP; q_st_v <= 1'b0;
-                    pending <= pending + 1'b1 - TB_GROUP;
+                    pending <= pend_g;
+                    pend1 <= (pend_g + 1'b1 >= TB_TOTAL); pend2 <= (pend_g + 2'd2 >= TB_TOTAL);
                 end else begin
                     pending <= pending + 1'b1;
+                    pend1 <= (pending >= TB_TOTAL - 2); pend2 <= (pending >= TB_TOTAL - 3);
                 end
             end
             if (q_v && !q_flush && !q_st_v && best_v) begin

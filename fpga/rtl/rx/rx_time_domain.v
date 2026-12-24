@@ -45,6 +45,8 @@ module rx_time_domain #(
     // frequency domain correctly made the header wait for its H.
     input  wire                       cfg_body_valid,
     input  wire [7:0]                 cfg_body_syms,
+    // This frame's header was bad: no length will come, stop replaying it.
+    input  wire                       cfg_body_err,
 
     // Frame boundary: one pulse at the first replayed sample. Every
     // downstream wrapper uses it to reset its per-frame state.
@@ -84,12 +86,13 @@ module rx_time_domain #(
         FFT_SIZE + (N_TRAINING + N_HDR + MAX_PAYLOAD_SYM) * SLOT_LEN;
 
     frame_sync #(.SAMPLE_W(SAMPLE_W), .ACC_W(ACC_W), .BUF_W(BUF_W),
-                 .FRAME_LEN(FRAME_LEN)) u_fs (
+                 .FRAME_LEN(FRAME_LEN), .HEAD_SLOTS(N_TRAINING + N_HDR)) u_fs (
         .clk(clk), .rst(rst), .in_i(in_i), .in_q(in_q), .in_valid(in_valid),
         .p_re(p_re), .p_im(p_im), .r_sum(r_sum), .sc_valid(sc_valid),
         .out_i(fs_i), .out_q(fs_q), .out_valid(fs_valid),
         .frame_start(fs_start), .detected(fs_detected), .start_index(fs_index),
-        .det_p_re(det_p_re), .det_p_im(det_p_im), .cfo_loaded(cfo_loaded));
+        .det_p_re(det_p_re), .det_p_im(det_p_im), .cfo_loaded(cfo_loaded),
+        .cfg_valid(cfg_body_valid), .cfg_err(cfg_body_err), .cfg_body_syms(cfg_body_syms));
 
     // ---------------------------------------------------------------
     // 2. CFO: estimated once from the winning P, applied to the replay

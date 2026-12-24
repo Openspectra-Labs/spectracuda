@@ -160,7 +160,7 @@ module rx_top #(
         .clk(clk), .rst(rst),
         .in_i(in_i), .in_q(in_q), .in_valid(in_valid),
         // C1 frame length, qualified to TD's own frame by adapter A below.
-        .cfg_body_valid(td_cfg_valid), .cfg_body_syms(cfg_body_syms),
+        .cfg_body_valid(td_cfg_valid), .cfg_body_syms(cfg_body_syms), .cfg_body_err(td_cfg_err),
         .frame_start(frame_start),
         .fft_re(fft_re), .fft_im(fft_im), .fft_valid(fft_valid),
         .fft_sof(fft_sof), .fft_stype(fft_stype), .fft_bin(fft_bin));
@@ -206,6 +206,7 @@ module rx_top #(
         end
     end
     assign td_cfg_valid = cfg_valid && (cfg_fseq == td_fseq);
+    wire   td_cfg_err   = cfg_err   && (cfg_fseq == td_fseq);
 
 
     // header descriptor (FD -> BIT), packed {fseq, ok, len, mod, crc, fec0,

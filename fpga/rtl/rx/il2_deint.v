@@ -88,9 +88,9 @@ module il2_deint #(
         case (b)
             3'd2:    gdiv = i[10:1];
             3'd4:    gdiv = i[10:2];
-            // 32-bit product: Verilog sizes a product to its widest OPERAND,
-            // so i * 18'd43691 overflowed 18 bits (64-QAM failed).
-            default: gdiv = ({21'd0, i} * 32'd43691) >> 18;
+            // i / 6 = (i / 2) / 3; h * 683 >> 11 is exact for every 10-bit h.
+            // 20-bit operands: Verilog sizes a product to its widest operand.
+            default: gdiv = ({10'd0, i[10:1]} * 20'd683) >> 11;
         endcase
     endfunction
 

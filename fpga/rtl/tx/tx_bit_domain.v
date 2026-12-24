@@ -93,6 +93,7 @@ module tx_bit_domain #(
     reg [3:0]  cstate, c_after;      // c_after: where C_PAR returns
     reg        cbank;
     reg [12:0] c_pbytes, received;   // payload bytes expected / received
+    reg        last_due;             // received == c_pbytes-1, registered
     reg [13:0] c_units, c_rows, c_cols, col_acc;   // c_units = coded bytes written
     reg [1:0]  c_dmrs;
     reg [7:0]  c_bc;                 // bytes in the current RS block
@@ -122,7 +123,7 @@ module tx_bit_domain #(
     assign in_ready = !rst && cstate==C_RECV;
 
     // ---- coded-frame byte path: memory + RS LFSR (+ payload crc in C_RECV) ----
-    wire        in_ok   = cstate==C_RECV && in_valid && in_last==(received==c_pbytes-1);
+    wire        in_ok   = cstate==C_RECV && in_valid && in_last==last_due;
     wire [15:0] c_key   = ~c_pcrc[15:0];
     wire        rs_push = in_ok || cstate==C_KEY;          // message byte into RS
     wire [7:0]  rs_byte = cstate==C_KEY ? (c_kidx ? c_key[7:0] : c_key[15:8]) : in_byte;
@@ -170,25 +171,24 @@ module tx_bit_domain #(
     // into a ping-pong pair of symbol buffers (pairs of coded bits, symbol
     // order); stalls only when both buffers are full.
     reg        enc_on, nxt_ok, fetching, ebk, byte_q_ok;
-    reg [13:0] r, c, row_base, fetched, byte_count;
+    reg [13:0] r, c, address, fetched, byte_count;   // address = r*cols + c
+    reg        src_done, coding;           // byte_count==units; produced<encoded
     reg [7:0]  byte_rd, byte_q, esym;
     reg [2:0]  bit_idx;
     reg [5:0]  conv_state;
     reg [17:0] produced;
-    reg [10:0] filler_idx;
+    reg [11:0] filler_idx;                 // into payload_fill, always even
     reg [9:0]  waddr;                      // pair index within the symbol
     reg        bfull [0:1];
-    wire [13:0] address = row_base+c;
-    wire source_bit = byte_count < units ? byte_q[7-bit_idx] : 1'b0;
+    wire source_bit = src_done ? 1'b0 : byte_q[7-bit_idx];
     wire [6:0] trellis = {conv_state,source_bit};
     wire first_code = ^(trellis & 7'o171);
     wire second_code = ^(trellis & 7'o133);
-    wire [11:0] filler_base = (bps==2) ? 12'd0 : (bps==4 ? 12'd1296 : 12'd2592);
-    wire code0 = produced<encoded ? first_code : payload_fill[filler_base+{1'b0,filler_idx}];
-    wire code1 = produced<encoded ? second_code : payload_fill[filler_base+{1'b0,filler_idx}+12'd1];
+    wire code0 = coding ? first_code : payload_fill[filler_idx];
+    wire code1 = coding ? second_code : payload_fill[{filler_idx[11:1],1'b1}];
     wire [9:0] pairs_m1 = bps==2 ? 10'd215 : (bps==4 ? 10'd431 : 10'd647);
     // a byte boundary needs the prefetched byte unless the payload is done
-    wire need_byte = produced<encoded && byte_count<units && bit_idx==7 &&
+    wire need_byte = coding && !src_done && bit_idx==7 &&
                      byte_count!=units-1;
     wire enc_step = enc_on && byte_q_ok && !bfull[ebk] && (!need_byte || nxt_ok);
     (* ram_style="distributed" *) reg [1:0] bitbuf [0:2047];   // {bank, pair}
@@ -253,7 +253,7 @@ module tx_bit_domain #(
             out_valid<=0; frame_done<=0; st_error<=0;
             out_bits<=0; out_n<=0; out_sc<=0; out_sym_idx<=0;
             out_stype<=0; out_fseq<=0; out_frame_start<=0; out_frame_end<=0;
-            received<=0; c_units<=0; c_rows<=0; c_cols<=0; col_acc<=0; square<=0;
+            received<=0; last_due<=0; c_units<=0; c_rows<=0; c_cols<=0; col_acc<=0; square<=0;
             c_encoded<=0; sym_acc<=0; c_bps<=0; c_body<=0;
             c_info<=0; c_crc<=0; c_byte<=0; c_step<=0; c_cbits<=0; c_cst<=0; c_wire<=0;
             c_after<=C_IDLE; c_pbytes<=0; c_dmrs<=0; c_bc<=0; c_pidx<=0; c_kidx<=0;
@@ -264,7 +264,7 @@ module tx_bit_domain #(
             conv_state<=0; group<=0; filler_idx<=0; byte_count<=0;
             enc_on<=0; byte_q_ok<=0; ebk<=0; esym<=0; waddr<=0; bfull[0]<=0; bfull[1]<=0;
             rbk<=0; ic<=0; ir<=0; ij<=0; bc<=0; brw<=0; bj<=0;
-            r<=0; c<=0; row_base<=0; fetched<=0; nxt_ok<=0; fetching<=0;
+            r<=0; c<=0; address<=0; fetched<=0; nxt_ok<=0; fetching<=0; src_done<=0; coding<=0;
         end else begin
             frame_done<=0;
             if (out_valid && out_ready) out_valid<=0;
@@ -275,7 +275,7 @@ module tx_bit_domain #(
                 if (!legal) st_error<=1;
                 else begin
                     d_frame[cbank]<=cfg_fseq; c_bps<=request_bps; d_bps[cbank]<=request_bps;
-                    c_pbytes<=cfg_payload_bits[15:3]; received<=0; c_units<=0;
+                    c_pbytes<=cfg_payload_bits[15:3]; received<=0; last_due<=cfg_payload_bits[15:3]==13'd1; c_units<=0;
                     c_dmrs<=cfg_dmrs; c_bc<=0; c_kidx<=0; c_pcrc<=32'hffffffff;
                     // v3: version 3, length, mod, crc16(4)|fec0 rs_m8(2),
                     // dmrs|fec1 conv_v27(1), c2_len 0, six user bytes
@@ -289,14 +289,14 @@ module tx_bit_domain #(
                 if (!in_ok) begin
                     st_error<=1; cstate<=C_IDLE; // abort before any RF-visible output
                 end else begin
-                    received<=received+1; c_units<=c_units+1;
+                    received<=received+1; last_due<=received+13'd2==c_pbytes; c_units<=c_units+1;
                     c_pcrc<=crc_byte(c_pcrc, in_byte);
                     if (c_bc==222) begin
                         c_bc<=0; c_pidx<=0; cstate<=C_PAR;
-                        c_after<=(received==c_pbytes-1) ? C_KEY : C_RECV;
+                        c_after<=last_due ? C_KEY : C_RECV;
                     end else begin
                         c_bc<=c_bc+1;
-                        if (received==c_pbytes-1) cstate<=C_KEY;
+                        if (last_due) cstate<=C_KEY;
                     end
                 end
             end
@@ -366,8 +366,8 @@ module tx_bit_domain #(
                     nxt_ok<=1; fetched<=fetched+1;
                     if (fetched==units-1) fetching<=0;
                 end
-                if (r==rows-1) begin r<=0; row_base<=0; c<=c+1; end
-                else begin r<=r+1; row_base<=row_base+cols; end
+                if (r==rows-1) begin r<=0; address<=c+1; c<=c+1; end
+                else begin r<=r+1; address<=address+cols; end
             end
 
             // ================= encoder =================
@@ -375,12 +375,12 @@ module tx_bit_domain #(
                 // first byte of the frame
                 if (nxt_ok) begin byte_q<=byte_rd; nxt_ok<=0; byte_q_ok<=1; end
             end else if (enc_step) begin
-                produced<=produced+2;
-                if (produced<encoded) begin
+                produced<=produced+2; coding<=produced+18'd2<encoded;
+                if (coding) begin
                     conv_state<=trellis[5:0];
-                    if (byte_count<units) begin
+                    if (!src_done) begin
                         if (bit_idx==7) begin
-                            byte_count<=byte_count+1; bit_idx<=0;
+                            byte_count<=byte_count+1; src_done<=byte_count==units-1; bit_idx<=0;
                             if (need_byte) begin byte_q<=byte_rd; nxt_ok<=0; end
                         end else bit_idx<=bit_idx+1;
                     end
@@ -397,10 +397,12 @@ module tx_bit_domain #(
                 hwire<=d_hwire[ebank]; bps<=d_bps[ebank]; frame<=d_frame[ebank];
                 units<=d_units[ebank]; rows<=d_rows[ebank]; cols<=d_cols[ebank];
                 encoded<=d_encoded[ebank]; body_syms<=d_body[ebank]; dmrs<=d_dmrs[ebank];
-                r<=0; c<=0; row_base<=0; fetched<=0; nxt_ok<=0; fetching<=1;
+                r<=0; c<=0; address<=0; fetched<=0; nxt_ok<=0; fetching<=1;
+                src_done<=0; coding<=1;            // units and encoded are never 0
                 enc_on<=1; byte_q_ok<=0; produced<=0; byte_count<=0; bit_idx<=0;
-                conv_state<=0; filler_idx<=0; waddr<=0; esym<=0; ebk<=0; rbk<=0;
+                conv_state<=0; waddr<=0; esym<=0; ebk<=0; rbk<=0;
                 bfull[0]<=0; bfull[1]<=0;
+                filler_idx<=d_bps[ebank]==2 ? 12'd0 : (d_bps[ebank]==4 ? 12'd1296 : 12'd2592);
                 estate<=E_TRAIN;
             end
             E_TRAIN: if (advance) begin

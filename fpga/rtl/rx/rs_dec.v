@@ -25,15 +25,21 @@
 // discrepancy uses a window sw[i] = S[n-i] (shifted once per iteration),
 // Omega a window cw[j] = C[k-j] (shifted once per coefficient), so there
 // are no wide muxes.
-//   BM      32 iterations x (5 discrepancy + 1 coef + 5 update + 1) clocks
+//   BM      32 iterations x (2..5 discrepancy + 2 coef + 1..5 update + 1):
+//           round n only visits the terms that can be non-zero (i <= n+1)
 //   Omega   32 coefficients x 5 clocks
-//   -> ~550 clocks per codeword
+//   -> ~465 clocks per codeword
+//
+// TIMING (v3, 2026-12-24, 125 MHz at -1). The lane operands are registered
+// (qa / qb), so operand select and multiply + sum are separate clocks; the
+// all-zero-syndrome test is two registered steps; a codeword's syndromes
+// are stored the clock after its last byte.
 //
 // FOUR STAGES, four codeword buffers used round robin, so the stages
 // overlap: FILL (bytes in, syndromes on the fly, <= 1 byte/clock), BM
 // (+ Omega), CHIEN (255 positions + Forney, 3-stage pipeline, corrections
 // written into the buffer), OUTPUT (k message bytes, 1/clock, parity
-// dropped). Throughput ~1 codeword per ~550 clocks; the budget at 40 Msps
+// dropped). Throughput ~1 codeword per ~465 clocks; the budget at 40 Msps
 // is ~800 (a maximum frame must clear Viterbi + RS within its air time).
 // A codeword with all-zero syndromes skips BM and Chien.
 // ============================================================
@@ -96,11 +102,20 @@ module rs_dec (
     wire       cw_end  = take && ((fact ? fcnt + 8'd1 : 8'd1) == cur_len);
     reg [255:0] spack;
     always @* for (i = 0; i < 32; i = i + 1) spack[8*i +: 8] = gf_mul(fs[i], apow(i + 1)) ^ in_byte;
+    // fs holds the finished syndromes for one clock after the last byte
+    reg        fdone;
+    reg [1:0]  fdb;
+    reg [255:0] fsv;
+    always @* for (i = 0; i < 32; i = i + 1) fsv[8*i +: 8] = fs[i];
+    always @(posedge clk) if (fdone) bsyn[fdb] <= fsv;
 
     // ================= BM + Omega (8 shared multipliers) =================
-    localparam A_IDLE = 3'd0, A_DLT = 3'd1, A_COEF = 3'd2, A_UPD = 3'd3, A_FIN = 3'd4,
-               A_OM = 3'd5, A_HAND = 3'd6;
-    reg [2:0]  ast;
+    localparam A_IDLE = 4'd0, A_DLT = 4'd1, A_COEF = 4'd2, A_UPD = 4'd3, A_FIN = 4'd4,
+               A_OM = 4'd5, A_HAND = 4'd6, A_NZ = 4'd7, A_CHK = 4'd8,
+               A_DW = 4'd9, A_CW = 4'd10, A_OW = 4'd11;
+    reg [3:0]  ast;
+    wire [5:0] an1;                // an + 1
+    reg [7:0]  nz;                 // nz[g]: any bit set in S[4g .. 4g+3]
     reg [1:0]  ab;                 // buffer in BM
     reg [7:0]  S  [0:31];
     reg [7:0]  C  [0:32];          // Lambda
@@ -133,8 +148,20 @@ module rs_dec (
     wire [7:0] prod [0:7];
     genvar gl;
     generate for (gl = 0; gl < 8; gl = gl + 1) begin : g_mul
-        assign prod[gl] = gf_mul(opa[gl], opb[gl]);
+        reg [7:0] qa, qb;
+        always @(posedge clk) begin qa <= opa[gl]; qb <= opb[gl]; end
+        assign prod[gl] = gf_mul(qa, qb);
     end endgenerate
+    assign an1 = an + 6'd1;
+    // what the registered operands belong to: products are used one clock
+    // after they were selected
+    reg [3:0] qst;
+    reg [2:0] qg;
+    reg [4:0] qn;
+    always @(posedge clk) begin
+        if (rst) qst <= A_IDLE; else qst <= ast;
+        qg <= ag; qn <= an[4:0];
+    end
     wire [7:0] psum = prod[0] ^ prod[1] ^ prod[2] ^ prod[3] ^ prod[4] ^ prod[5] ^ prod[6] ^ prod[7];
 
     // ================= Chien + Forney (pipelined) =================
@@ -183,12 +210,15 @@ module rs_dec (
             for (i = 0; i < 4; i = i + 1) begin
                 bst[i] <= 2'd0; bok[i] <= 1'b0; blast[i] <= 1'b0; bskip[i] <= 1'b0;
             end
+            fdone <= 1'b0;
             ast <= A_IDLE; ab <= 2'd0; cact <= 1'b0; cdone <= 1'b0; cb <= 2'd0;
             p1_v <= 1'b0; p2_v <= 1'b0; p3_v <= 1'b0;
             ob <= 2'd0; oact <= 1'b0; ocnt <= 8'd0;
             out_valid <= 1'b0; out_cw_last <= 1'b0; out_cw_ok <= 1'b0; out_frame_last <= 1'b0;
         end else begin
             // -------- FILL --------
+            fdone <= 1'b0;
+            if (fdone) bst[fdb] <= 2'd1;            // with its syndromes
             if (start) begin
                 remain <= e_bytes; fact <= 1'b0;
             end else if (take) begin
@@ -202,8 +232,7 @@ module rs_dec (
                 remain <= remain - 14'd1;
                 if (cw_end) begin
                     fact <= 1'b0;
-                    bst[fb] <= 2'd1; blen[fb] <= cur_len; blast[fb] <= (remain == 14'd1);
-                    bsyn[fb] <= fact ? spack : {32{in_byte}};
+                    fdone <= 1'b1; fdb <= fb; blen[fb] <= cur_len; blast[fb] <= (remain == 14'd1);
                     fb <= nxt(fb);
                 end
             end
@@ -211,37 +240,46 @@ module rs_dec (
             // -------- BM + Omega --------
             case (ast)
             A_IDLE: if (bst[ab] == 2'd1) begin
-                if (bsyn[ab] == 256'd0) begin
+                for (i = 0; i < 32; i = i + 1) S[i] <= bsyn[ab][8*i +: 8];
+                ast <= A_NZ;
+            end
+            A_NZ: begin
+                for (i = 0; i < 8; i = i + 1) nz[i] <= |{S[4*i], S[4*i+1], S[4*i+2], S[4*i+3]};
+                ast <= A_CHK;
+            end
+            A_CHK: begin
+                if (nz == 8'd0) begin
                     // no errors: straight to OUTPUT; Chien steps over it
                     bok[ab] <= 1'b1; bskip[ab] <= 1'b1; bst[ab] <= 2'd3; ab <= nxt(ab);
+                    ast <= A_IDLE;
                 end else begin
-                    for (i = 0; i < 32; i = i + 1) S[i] <= bsyn[ab][8*i +: 8];
                     for (i = 0; i <= 32; i = i + 1) begin
                         C[i]  <= (i == 0) ? 8'd1 : 8'd0;
                         Bs[i] <= (i == 1) ? 8'd1 : 8'd0;
-                        sw[i] <= (i == 0) ? bsyn[ab][7:0] : 8'd0;
+                        sw[i] <= (i == 0) ? S[0] : 8'd0;
                     end
                     aL <= 6'd0; an <= 6'd0; bb <= 8'd1; ag <= 3'd0; acc <= 8'd0;
                     ak <= blen[ab] - 8'd32;
                     ast <= A_DLT;
                 end
             end
-            // d = sum_i C_i S_{n-i}, 8 terms per clock (i = 0..32)
+            // d = sum_i C_i S_{n-i}, 8 terms per clock; C_i = 0 for i > n
             A_DLT: begin
-                if (ag == 3'd4) begin dd <= acc ^ psum; ag <= 3'd0; ast <= A_COEF; end
-                else begin acc <= acc ^ psum; ag <= ag + 3'd1; end
+                if (qst == A_DLT) acc <= acc ^ psum;
+                if (ag == {1'b0, an[4:3]}) begin ag <= 3'd0; ast <= A_DW; end
+                else ag <= ag + 3'd1;
             end
-            A_COEF: begin
+            A_DW: begin dd <= acc ^ psum; ast <= A_COEF; end
+            A_COEF: begin                                        // selects dd, 1/b
                 for (i = 0; i <= 32; i = i + 1) Co[i] <= C[i];
-                coef <= psum;                                    // d / b (lane 0)
                 acc <= 8'd0;
-                ast <= (dd == 8'd0) ? A_FIN : A_UPD;
+                ast <= (dd == 8'd0) ? A_FIN : A_CW;
             end
-            // C_i ^= (d/b) Bs_i, 8 per clock
+            A_CW: begin coef <= psum; ast <= A_UPD; end          // d / b (lane 0)
+            // C_i ^= (d/b) Bs_i (0 for i > n+1), 8 per clock, written one clock later (the
+            // last group while in A_FIN, which does not touch C)
             A_UPD: begin
-                for (i = 0; i <= 32; i = i + 1)
-                    if ((i >> 3) == ag) C[i] <= C[i] ^ prod[i & 7];
-                if (ag == 3'd4) begin ag <= 3'd0; ast <= A_FIN; end
+                if (ag == an1[5:3]) begin ag <= 3'd0; ast <= A_FIN; end
                 else ag <= ag + 3'd1;
             end
             A_FIN: begin
@@ -266,14 +304,14 @@ module rs_dec (
                 if (ag == 3'd0) begin
                     for (i = 1; i < 32; i = i + 1) cw[i] <= cw[i-1];
                     cw[0] <= C[an[4:0]];
-                    acc <= 8'd0; ag <= 3'd1;
+                    ag <= 3'd1;
                 end else if (ag == 3'd4) begin
-                    Om[an[4:0]] <= acc ^ psum;
                     ag <= 3'd0;
-                    if (an == 6'd31) ast <= A_HAND;
+                    if (an == 6'd31) ast <= A_OW;
                     else an <= an + 6'd1;
-                end else begin acc <= acc ^ psum; ag <= ag + 3'd1; end
+                end else ag <= ag + 3'd1;
             end
+            A_OW: ast <= A_HAND;                     // last sum lands
             // hand over to Chien, in buffer order
             A_HAND: if (!cact && cb == ab) begin
                 for (i = 0; i <= 32; i = i + 1) tl[i] <= C[i];
@@ -284,6 +322,14 @@ module rs_dec (
             end
             default: ast <= A_IDLE;
             endcase
+            if (qst == A_UPD)
+                for (i = 0; i <= 32; i = i + 1)
+                    if ((i >> 3) == qg) C[i] <= C[i] ^ prod[i & 7];
+            if (qst == A_OM) begin
+                if (qg == 3'd1)      acc <= psum;
+                else if (qg != 3'd4) acc <= acc ^ psum;
+                if (qg == 3'd4)      Om[qn] <= acc ^ psum;
+            end
 
             // -------- CHIEN + Forney --------
             // error-free buffers skipped BM: Chien's pointer steps over them
