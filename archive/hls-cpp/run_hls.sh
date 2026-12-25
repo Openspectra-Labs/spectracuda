@@ -8,7 +8,7 @@
 #   ./run_hls.sh tcl/synth_sc_sync.tcl
 set -euo pipefail
 XILINX_ROOT="${XILINX_ROOT:-/home/abhi/work/xilinx/2025.2}"
-COMPAT="${HLS_LIB_COMPAT:-/home/abhi/work/ofdm-hls/lib_compat}"
+COMPAT="${HLS_LIB_COMPAT:-/home/abhi/work/spectra/ofdm-hls/lib_compat}"
 export RDI_BINROOT="$XILINX_ROOT/Vitis/bin"
 export RDI_APPROOT="$XILINX_ROOT/Vitis"
 export TCL_LIBRARY="$XILINX_ROOT/tps/tcl/tcl8.6"

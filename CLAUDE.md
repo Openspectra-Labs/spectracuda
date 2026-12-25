@@ -15,7 +15,7 @@ Push with `git -c pack.threads=1 push` (plain `git push` hangs here).
 | xsim glbl (needed for unisim / IP netlists) | `/home/abhi/work/xilinx/2025.2/Vivado/data/verilog/src/glbl.v` |
 | Vitis / v++ (archived HLS flow only) | `/home/abhi/work/xilinx/2025.2/Vitis/bin/` |
 | Verilator 5.020 (fast sims, default) | `/usr/bin/verilator` |
-| Python (golden model, test runners) | `/home/abhi/work/spectracuda/.venv/bin/python` |
+| Python (golden model, test runners) | `/home/abhi/work/spectra/spectracuda/.venv/bin/python` |
 
 Vivado is NOT on PATH — always use the full path. Batch run:
 `/home/abhi/work/xilinx/2025.2/Vivado/bin/vivado -mode batch -nojournal -nolog -source <script.tcl>`

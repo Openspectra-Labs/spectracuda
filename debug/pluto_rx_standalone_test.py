@@ -16,7 +16,7 @@ import time
 import numpy as np
 import adi
 
-sys.path.insert(0, "/home/abhi/work/spectracuda")
+sys.path.insert(0, "/home/abhi/work/spectra/spectracuda")
 from spectracuda.pipeline import Ofdm
 
 PHY_KWARGS = dict(

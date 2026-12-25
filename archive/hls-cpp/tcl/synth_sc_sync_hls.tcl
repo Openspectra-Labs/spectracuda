@@ -21,8 +21,8 @@
 # to the process, so elaborating from anywhere else silently loses the
 # memory init.
 set part xc7a50tcsg325-1
-set hls  /home/abhi/work/spectracuda/hls/sc_sync_proj/sol1/impl/verilog
-set out  /home/abhi/work/spectracuda/hls/rtl/build
+set hls  /home/abhi/work/spectra/spectracuda/hls/sc_sync_proj/sol1/impl/verilog
+set out  /home/abhi/work/spectra/spectracuda/hls/rtl/build
 
 create_project -force -in_memory -part $part
 add_files [glob $hls/*.v]
