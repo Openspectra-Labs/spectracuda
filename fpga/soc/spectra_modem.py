@@ -140,7 +140,11 @@ class SpectraModem(SoCCore):
         # PCIe Gen1 x1: ~200 MB/s each way, the modem needs ~10. Gen2 is not
         # available at speed grade -1.
         self.pcie_phy = S7PCIEPHY(platform, platform.request("pcie_x1"), data_width=64,
-            bar0_size=0x20000, mmcm_speedgrade=-speed)
+            bar0_size=0x20000, mmcm_speedgrade=-speed,
+            # One clock buffer in front of PIPECLK, as for USERCLK. With the
+            # default (two) the PCIe block's PIPECLK-USERCLK skew limit is
+            # missed by 0.016 ns.
+            pclk_mux_direct_from_mmcm=True)
         self.pcie_phy.update_config({"Link_Speed": "2.5_GT/s", "Trgt_Link_Speed": "4'h1",
             "Device_ID": "7053"})       # our own: the IQ streamer's driver must not take this board
         self.pcie_endpoint = LitePCIeEndpoint(self.pcie_phy, max_pending_requests=2)
