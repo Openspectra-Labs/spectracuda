@@ -23,6 +23,11 @@ the published documentation site (Sphinx, `index.md`); `reports/` and
 | [todo.md](todo.md) | Gaps to close |
 | [book/](book/) | The OFDM Field Guide (chapters of the site) |
 
+## Story
+
+[the-spectra-story.md](the-spectra-story.md): how the project got here, April to
+December 2026. Not part of the site.
+
 ## Reports (`docs/reports/`) — dated findings, newest last
 
 | File | Topic |

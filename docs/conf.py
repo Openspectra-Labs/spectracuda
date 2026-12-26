@@ -36,7 +36,7 @@ myst_heading_anchors = 3
 
 root_doc = "index"
 
-exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", "README.md"]
+exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", "README.md", "the-spectra-story.md"]
 
 html_theme = "sphinx_rtd_theme"
 html_title = "spectracuda"
