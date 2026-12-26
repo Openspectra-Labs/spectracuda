@@ -20,7 +20,12 @@ sys.path.insert(0, str(HERE / "sim"))
 import run_frame as rf  # RX sources, guard length, rx_top_tb include convention
 
 CASES = [(64, "qpsk", 0), (2000, "qam16", 16), (16384, "qam64", 32), (512, "qam64", 0),
-         (8, "qpsk", 0), (60000, "qam64", 64), (30000, "qam16", 16)]
+         (8, "qpsk", 0), (60000, "qam64", 64), (30000, "qam16", 16),
+         # exactly 128 body symbols, midambles included
+         (3005 * 8, "qpsk", 0), (2848 * 8, "qpsk", 16), (5699 * 8, "qam16", 16),
+         (5883 * 8, "qam16", 32), (5991 * 8, "qam16", 64),
+         # 64-QAM: longest payload the header length field allows, 123 symbols
+         (8191 * 8, "qam64", 16)]
 DMRS_CODE = {0: 0, 16: 1, 32: 2, 64: 3}
 CODE = {"qpsk": 1, "qam16": 2, "qam64": 3}
 USER = "0123456789ab"        # six header user bytes (v3)

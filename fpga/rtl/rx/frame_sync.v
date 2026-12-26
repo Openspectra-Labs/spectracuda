@@ -244,7 +244,8 @@ module frame_sync #(
     // ---- PEAK SEARCH: runs all the time, also during a replay -----------
     // The next preamble can arrive before the current frame's replay is over
     // (frames may follow each other with no gap), so the search never stops.
-    // A confirmed peak waits in `pend` until the replay side takes it; its
+    // A confirmed peak waits in `pend` until the replay side takes it, or
+    // until a stronger one replaces it; its
     // samples are still in the ring.
     //
     // Same rule as Python's rx_streaming(), which cuts its buffer at the
@@ -295,7 +296,12 @@ module frame_sync #(
                 best_mag   <= {(ACC_W+2){1'b0}};
                 since_best <= 16'd0;
             end else if (mag_valid_q) begin
-                if (!pend && over_thresh && (!have_best || better)) begin
+                // A stronger peak also replaces one already waiting in `pend`.
+                // With a steady tone or DC offset, false peaks keep `pend`
+                // occupied; holding on to them made the search ignore real
+                // preambles (test: sim/run_false_trigger.py).
+                if (over_thresh && (!have_best || better)) begin
+                    pend       <= 1'b0;
                     best_mag   <= mag_q;
                     best_idx   <= cand_idx_q;
                     best_pre   <= cand_pre_q;

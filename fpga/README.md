@@ -59,6 +59,8 @@ fpga/sim/top/run_modem_host.sh                 # host packets -> modem -> AD9361
 make -C fpga/driver                            # kernel module, modem_radio, modem_test
 make -C fpga/driver test                       # driver and modem_radio against software models
 fpga/sim/rate_matrix.sh                        # RX regression across sample rates
+.venv/bin/python fpga/sim/run_false_trigger.py # frames next to a tone / DC offset, RX vs Python (~30 s)
+.venv/bin/python fpga/sim/run_mobility.py      # up to 128 symbols, noise, 300 km/h, echo (~12 min)
 .venv/bin/python fpga/sim/run_fd_stage.py      # FD stage suite
 .venv/bin/python fpga/sim/run_bd_stage.py      # BD stage suite
 .venv/bin/python fpga/sim/run_demap_soft.py    # soft demapper vs Python table model
